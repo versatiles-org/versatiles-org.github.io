@@ -13,12 +13,19 @@
  * (e.g. past/expired sponsors) are dropped.
  */
 
+import { ONE_TIME_PRICES } from './gifts.ts';
+
 /** A tier bucket: sponsors at `minMonthlyDollars` and above (until the next tier). */
 export interface SponsorTier {
 	/** Display label, also used as the bold lead-in on the tier's line. */
 	title: string;
 	/** Inclusive lower bound in USD/month. The catch-all base tier uses 0. */
 	minMonthlyDollars: number;
+	/**
+	 * What sponsors in this tier get, as plain text. The single wording for every
+	 * page here; GitHub Sponsors and Open Collective carry copies of it.
+	 */
+	perks: string;
 }
 
 /** The minimal sponsor shape the name lists need. */
@@ -177,14 +184,71 @@ export interface SponsorTierGroup {
  * GitHub $5 entry tier and up — is listed.
  */
 export const SPONSOR_TIERS: SponsorTier[] = [
-	{ title: 'Supporter', minMonthlyDollars: 0 },
-	{ title: 'Backer', minMonthlyDollars: 25 },
-	{ title: 'Sustainer', minMonthlyDollars: 100 },
-	{ title: 'Partner', minMonthlyDollars: 500 },
+	{
+		title: 'Supporter',
+		minMonthlyDollars: 0,
+		perks: 'Your name and avatar on versatiles.org. On GitHub also the Sponsor badge.',
+	},
+	{
+		title: 'Backer',
+		minMonthlyDollars: MIN_LINK_DOLLARS,
+		perks: 'Everything above, a larger avatar, and a link to your website.',
+	},
+	{
+		title: 'Sustainer',
+		minMonthlyDollars: README_MIN_DOLLARS,
+		perks: 'Everything above, plus your logo in the sponsors image in the READMEs of our core repositories and on our GitHub organization page.',
+	},
+	{
+		title: 'Partner',
+		minMonthlyDollars: 500,
+		perks: 'Everything above, the largest placement, and our thanks in release notes.',
+	},
 ];
 
-/** What the project needs per month, in dollars: the page text and the meter read these. */
+/**
+ * What the project needs per month, in dollars: the page text and the meter read
+ * these. `servers` covers the infrastructure costs (servers, storage, services);
+ * `maintenance` covers those plus one dedicated maintenance day per week.
+ */
 export const FUNDING_GOALS = { servers: 500, maintenance: 1500 };
+
+/**
+ * The two goals in words, as GitHub Sponsors and Open Collective state them too.
+ * HTML rather than Markdown, so the Markdown sponsors page and the HTML donate
+ * page can both use it.
+ */
+const GOAL_TEXT = `Our infrastructure (servers, storage and services) costs <strong>${usd(
+	FUNDING_GOALS.servers,
+)}/month</strong>. <strong>${usd(
+	FUNDING_GOALS.maintenance,
+)}/month</strong> would also pay for one dedicated maintenance day per week, so VersaTiles no longer depends on volunteer time alone.`;
+
+/** The tier a monthly amount falls into: the highest whose threshold it meets. */
+function tierFor(dollars: number, tiers = SPONSOR_TIERS): SponsorTier | undefined {
+	return [...tiers]
+		.sort((a, b) => b.minMonthlyDollars - a.minMonthlyDollars)
+		.find((t) => dollars >= t.minMonthlyDollars);
+}
+
+/** `$5/month`: where a tier starts. The base tier starts at the $5 minimum. */
+function tierStart(tier: SponsorTier): string {
+	return `${usd(Math.max(tier.minMonthlyDollars, MIN_SPONSOR_DOLLARS))}/month`;
+}
+
+/**
+ * The one-time gift rule of `./gifts.ts` in words. The prices and tier names come
+ * from the code; the $1,500 example is checked against `giftStatus` in a test.
+ */
+export const ONE_TIME_RULE = `Each month, a one-time gift pays for the highest tier it still covers: ${ONE_TIME_PRICES.map(
+	(price) => `${usd(price)} for a month as ${tierFor(price)?.title}`,
+).join(
+	', then ',
+)}. A $1,500 gift, for example, is shown for 15 months as Sustainer. Partner is for monthly sponsors only.`;
+
+/** Why Stripe donors are missing from the lists, and what to do instead. */
+const STRIPE_NOTE =
+	'Donations with the Donate button (Stripe) are anonymous and not listed. To be listed, sponsor on GitHub or Open Collective.';
 
 /** `$1,500` — thousands separated, no cents. */
 function usd(dollars: number): string {
@@ -345,22 +409,24 @@ export function renderIncomeSummary(income: SponsorIncome): string {
 
 	if (recurring <= 0) {
 		sentences.push(
-			`VersaTiles has no recurring sponsors yet — help us reach the **${servers}/month** we need for server infrastructure.`,
+			`VersaTiles has no recurring sponsors yet — help us reach the **${servers}/month** our infrastructure costs.`,
 		);
 	} else if (recurring < FUNDING_GOALS.servers) {
 		sentences.push(
 			`${received} — **${Math.round(
 				(recurring / FUNDING_GOALS.servers) * 100,
-			)}%** of the **${servers}/month** we need for server infrastructure.`,
+			)}%** of the **${servers}/month** our infrastructure costs.`,
 		);
 	} else if (recurring < FUNDING_GOALS.maintenance) {
 		sentences.push(
 			`${received} — **${Math.round(
 				(recurring / FUNDING_GOALS.maintenance) * 100,
-			)}%** of the **${maintenance}/month** we need for infrastructure and minimum maintenance.`,
+			)}%** of the **${maintenance}/month** that would also pay for one dedicated maintenance day per week.`,
 		);
 	} else {
-		sentences.push(`${received}, covering infrastructure and maintenance — thank you!`);
+		sentences.push(
+			`${received}, covering infrastructure and one dedicated maintenance day per week — thank you!`,
+		);
 	}
 
 	if (income.oneTimeDollars > 0) {
@@ -395,11 +461,11 @@ export function renderFundingGoal(income: Pick<SponsorIncome, 'recurringMonthlyD
 
 	let note: string;
 	if (reached) {
-		note = 'Server infrastructure and minimum maintenance are covered. Thank you!';
+		note = 'Infrastructure and one dedicated maintenance day per week are covered. Thank you!';
 	} else if (goal === servers) {
-		note = `${percent}% of what we need for server infrastructure. After that, ${usd(maintenance)}/month would also cover minimum maintenance.`;
+		note = `${percent}% of our infrastructure costs. After that, ${usd(maintenance)}/month would also pay for one dedicated maintenance day per week.`;
 	} else {
-		note = `${percent}% of what we need for server infrastructure and minimum maintenance.`;
+		note = `${percent}% of what infrastructure and one dedicated maintenance day per week cost.`;
 	}
 
 	const fill =
@@ -479,6 +545,34 @@ export function renderTierLines(sponsors: SponsorEntry[], tiers: SponsorTier[]):
 }
 
 /**
+ * The tiers with what each sponsor gets, then the one-time rule and the Stripe
+ * note. The table is HTML with its own class, styled in `sponsor.less`; the
+ * Markdown table had no room between its columns. The heading carries
+ * `id="tiers"` so the donate page can link here; the Markdown renderer gives
+ * headings no id of its own.
+ */
+export function renderTierTable(tiers = SPONSOR_TIERS): string {
+	const rows = [...tiers]
+		.sort((a, b) => a.minMonthlyDollars - b.minMonthlyDollars)
+		.map(
+			(t) =>
+				`\t\t<tr><th scope="row">${escapeHtml(t.title)}</th><td>${tierStart(t)}</td><td>${escapeHtml(t.perks)}</td></tr>`,
+		);
+	return `<h2 id="tiers">How we thank sponsors</h2>
+
+<table class="sponsor-tiers">
+	<thead><tr><th scope="col">Tier</th><th scope="col">From</th><th scope="col">You get</th></tr></thead>
+	<tbody>
+${rows.join('\n')}
+	</tbody>
+</table>
+
+**One-time gifts:** ${ONE_TIME_RULE}
+
+${STRIPE_NOTE}`;
+}
+
+/**
  * Build the full https://versatiles.org/sponsors/ page (with YAML front matter
  * so the CMS renders it with the site template).
  *
@@ -508,10 +602,8 @@ githubLink: https://github.com/versatiles-org/versatiles-org.github.io/blob/main
 
 # Sponsors
 
-VersaTiles is free and self-hostable — but not free to run. Our server
-infrastructure costs **${usd(FUNDING_GOALS.servers)}/month**, and covering infrastructure and minimum
-maintenance takes **${usd(FUNDING_GOALS.maintenance)}/month** in all. Every contribution goes towards those
-numbers.
+VersaTiles is free and self-hostable — but not free to run. ${GOAL_TEXT} Every
+contribution goes towards those numbers.
 
 ${income}
 
@@ -527,6 +619,8 @@ ${thanks}
 
 ${sections}
 
+${renderTierTable(tiers)}
+
 ${GENERATED_NOTICE}
 `;
 }
@@ -540,7 +634,7 @@ ${GENERATED_NOTICE}
 export function renderDonatePage(): string {
 	return `<h1>Support VersaTiles</h1>
 
-<p>The maps, tools and downloads of VersaTiles are free and open source, but running them isn't free. Server infrastructure costs <strong>${usd(FUNDING_GOALS.servers)}/month</strong>, and covering infrastructure and minimum maintenance takes <strong>${usd(FUNDING_GOALS.maintenance)}/month</strong> in all.</p>
+<p>The maps, tools and downloads of VersaTiles are free and open source, but running them isn't free. ${GOAL_TEXT}</p>
 
 <p>If VersaTiles is useful to you, please chip in. Monthly support helps most because we can plan around it, and a one-off donation is just as welcome.</p>
 
@@ -548,6 +642,8 @@ export function renderDonatePage(): string {
 
 ${DONATE_BUTTONS}
 
-<p>Thank you! You can see who already supports us on the <a href="/sponsors/">sponsors page</a>.</p>
+<p>Thank you! Sponsors on GitHub or Open Collective are thanked on the <a href="/sponsors/">sponsors page</a>: from ${usd(MIN_SPONSOR_DOLLARS)} a month by name, from ${usd(MIN_LINK_DOLLARS)} with a link to their website, and from ${usd(README_MIN_DOLLARS)} also in the READMEs of our core repositories. One-time gifts count too: each month, a gift pays for the highest tier it still covers. <a href="/sponsors/#tiers">All tiers</a></p>
+
+<p>${STRIPE_NOTE}</p>
 `;
 }

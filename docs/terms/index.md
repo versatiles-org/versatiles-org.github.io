@@ -6,7 +6,7 @@ menuEntry: Terms
 
 # Terms of use for tiles.versatiles.org and geocode.versatiles.org
 
-*Last changed: 23 November 2026*
+*Last changed: 16 December 2026*
 
 tiles.versatiles.org and geocode.versatiles.org exist to show what
 VersaTiles can do. They are run by Michael Kreil, a private person, in my
@@ -43,8 +43,10 @@ $200 a month, and you still save $800.
 Donate via [GitHub Sponsors](https://github.com/sponsors/versatiles-org)
 or [Open Collective](https://opencollective.com/versatiles), or see
 [versatiles.org/donate](/donate/). Open Collective issues receipts.
-Sponsors from $25 a month are thanked with their name or logo on
-[versatiles.org/sponsors](/sponsors/).
+Sponsors are thanked on [versatiles.org/sponsors](/sponsors/): from $5 a
+month by name, from $25 with a link to their website, and from $100 also
+in the READMEs of our core repositories. A one-time gift counts for as
+many months as it covers; see [how we thank sponsors](/sponsors/#tiers).
 
 ## Please do
 

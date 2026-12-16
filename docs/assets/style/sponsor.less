@@ -208,3 +208,29 @@ main .funding-goal {
 		background-color: LinkText;
 	}
 }
+
+/* "How we thank sponsors" on /sponsors/: tier, start amount, perks. */
+.sponsor-tiers {
+	width: 100%;
+	margin: 1.5rem 0;
+	border-collapse: collapse;
+
+	th,
+	td {
+		padding: 0.6rem 0.75rem;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	thead th {
+		border-bottom-color: rgba(255, 255, 255, 0.4);
+		font-weight: 600;
+	}
+
+	/* Tier name and amount stay on one line; the perks take the rest. */
+	tbody th,
+	td:nth-child(2) {
+		white-space: nowrap;
+	}
+}

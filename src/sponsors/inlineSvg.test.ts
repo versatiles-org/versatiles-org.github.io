@@ -47,6 +47,13 @@ describe('inlineSponsorSvg', () => {
 		expect(out).toContain('target="_blank"');
 	});
 
+	it('leaves avatars without a link unlabelled and without rel, but drops their id', () => {
+		const svg =
+			'<svg viewBox="0 0 1 1"><a class="sponsorkit-link" target="_blank" id="spammer">' +
+			'</a></svg>';
+		expect(inlineSponsorSvg(svg)).toContain('<a class="sponsorkit-link" target="_blank">');
+	});
+
 	it('adds noopener only to links that open a new tab', () => {
 		const svg = '<svg viewBox="0 0 1 1"><a aria-label="Set" href="#"></a></svg>';
 		expect(inlineSponsorSvg(svg)).toContain('<a rel="sponsored" aria-label="Set" href="#">');

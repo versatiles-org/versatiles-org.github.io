@@ -78,6 +78,10 @@ export function inlineSponsorSvg(svg: string, label = 'VersaTiles sponsors'): st
 
 	out = out.replace(/<a\b[^>]*>/gi, (tag) => {
 		let next = tag;
+		// SponsorKit wraps every avatar in an <a>, even one it gave no link (below
+		// MIN_LINK_DOLLARS). Without href that is no link: an aria-label would be
+		// invalid on it and a rel meaningless, so only the id is dropped.
+		if (!/\bhref=/i.test(next)) return next.replace(/\s+id="[^"]*"/i, '');
 		const id = /\bid="([^"]*)"/i.exec(next)?.[1];
 		if (id && !/\baria-label=/i.test(next)) {
 			next = next.replace(/^<a\b/i, `<a aria-label="${escapeAttr(id)}"`);

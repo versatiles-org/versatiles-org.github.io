@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseMarkdown } from '../cms/markdown.ts';
+import { giftStatus, monthsBetween } from './gifts.ts';
 import {
 	groupByTier,
 	isLinkable,
 	isNameable,
 	MIN_LINK_DOLLARS,
 	MIN_SPONSOR_DOLLARS,
+	ONE_TIME_RULE,
 	meetsMinimum,
 	PAYMENT_METHODS,
 	renderDonatePage,
@@ -291,7 +293,7 @@ describe('renderIncomeSummary', () => {
 	it('measures recurring income against the infrastructure target', () => {
 		expect(renderIncomeSummary(summarizeIncome([entry('a', 30), oneTime('b', 180)]))).toBe(
 			'VersaTiles currently receives **$30/month** from 1 recurring sponsor — ' +
-				'**6%** of the **$500/month** we need for server infrastructure. ' +
+				'**6%** of the **$500/month** our infrastructure costs. ' +
 				'Another **$180** arrived as 1 one-time contribution.',
 		);
 	});
@@ -300,7 +302,7 @@ describe('renderIncomeSummary', () => {
 		// Not "120% of $500" — the page should show the milestone still ahead.
 		expect(renderIncomeSummary(summarizeIncome([entry('a', 600)]))).toBe(
 			'VersaTiles currently receives **$600/month** from 1 recurring sponsor — ' +
-				'**40%** of the **$1,500/month** we need for infrastructure and minimum maintenance.',
+				'**40%** of the **$1,500/month** that would also pay for one dedicated maintenance day per week.',
 		);
 	});
 
@@ -308,7 +310,7 @@ describe('renderIncomeSummary', () => {
 		const md = renderIncomeSummary(summarizeIncome([entry('a', 1500)]));
 		expect(md).toBe(
 			'VersaTiles currently receives **$1,500/month** from 1 recurring sponsor, ' +
-				'covering infrastructure and maintenance — thank you!',
+				'covering infrastructure and one dedicated maintenance day per week — thank you!',
 		);
 		expect(md).not.toContain('%');
 	});
@@ -324,7 +326,7 @@ describe('renderIncomeSummary', () => {
 	it('asks for the first target when there is nothing at all', () => {
 		expect(renderIncomeSummary(summarizeIncome([]))).toBe(
 			'VersaTiles has no recurring sponsors yet — help us reach the **$500/month** ' +
-				'we need for server infrastructure.',
+				'our infrastructure costs.',
 		);
 	});
 });
@@ -339,8 +341,8 @@ describe('renderFundingGoal', () => {
 		expect(html).toContain('aria-valuemax="500"');
 		expect(html).toContain('aria-valuenow="42"');
 		expect(html).toContain('style="width:8.40%"');
-		expect(html).toContain('8% of what we need for server infrastructure.');
-		expect(html).toContain('$1,500/month would also cover minimum maintenance');
+		expect(html).toContain('8% of our infrastructure costs.');
+		expect(html).toContain('$1,500/month would also pay for one dedicated maintenance day');
 	});
 
 	it('moves on to the full goal once the servers are covered', () => {
@@ -348,20 +350,20 @@ describe('renderFundingGoal', () => {
 		expect(html).toContain('<strong>$600</strong> of $1,500 a month');
 		expect(html).toContain('aria-valuemax="1500"');
 		expect(html).toContain('style="width:40.00%"');
-		expect(html).toContain('40% of what we need for server infrastructure and minimum');
+		expect(html).toContain('40% of what infrastructure and one dedicated maintenance day');
 	});
 
 	it('draws no fill and claims nothing without income', () => {
 		const html = meter(0);
 		expect(html).not.toContain('funding-goal__fill');
 		expect(html).toContain('<strong>$0</strong> of $500 a month');
-		expect(html).toContain('0% of what we need');
+		expect(html).toContain('0% of our infrastructure costs');
 	});
 
 	it('never rounds to a goal not yet reached, or down to nothing', () => {
-		expect(meter(499)).toContain('99% of what we need');
-		expect(meter(1499)).toContain('99% of what we need');
-		expect(meter(1)).toContain('1% of what we need');
+		expect(meter(499)).toContain('99% of our infrastructure costs');
+		expect(meter(1499)).toContain('99% of what infrastructure and one');
+		expect(meter(1)).toContain('1% of our infrastructure costs');
 	});
 
 	it('caps the fill and says thank you once everything is covered', () => {
@@ -549,5 +551,83 @@ describe('renderDonatePage', () => {
 		expect(html).toContain('$500/month');
 		expect(html).toContain('$1,500/month');
 		expect(html).toContain('<!-- funding-goal -->');
+	});
+});
+
+describe('renderTierTable', () => {
+	const { html } = parseMarkdown(renderSponsorsPage([], SPONSOR_TIERS));
+
+	it('lists every tier, cheapest first, with where it starts and what it gives', () => {
+		const rows = [...html.matchAll(/<tr><th scope="row">(\w+)<\/th><td>([^<]*)<\/td>/g)].map(
+			(m) => `${m[1]} ${m[2]}`,
+		);
+		expect(rows).toEqual([
+			'Supporter $5/month',
+			'Backer $25/month',
+			'Sustainer $100/month',
+			'Partner $500/month',
+		]);
+		for (const tier of SPONSOR_TIERS) expect(html).toContain(tier.perks);
+	});
+
+	it('promises links and the README image exactly where the code gives them', () => {
+		const perks = Object.fromEntries(SPONSOR_TIERS.map((t) => [t.title, t]));
+		expect(perks.Backer?.minMonthlyDollars).toBe(MIN_LINK_DOLLARS);
+		expect(perks.Backer?.perks).toContain('link to your website');
+		expect(perks.Supporter?.perks).not.toContain('link');
+		expect(perks.Sustainer?.perks).toContain('READMEs');
+		expect(perks.Backer?.perks).not.toContain('README');
+	});
+
+	it('carries an anchor the donate page links to', () => {
+		expect(html).toContain('<h2 id="tiers">');
+		expect(renderDonatePage()).toContain('href="/sponsors/#tiers"');
+	});
+
+	it('explains one-time gifts and Stripe donations', () => {
+		expect(html).toContain('One-time gifts:');
+		expect(html).toContain('Donate button (Stripe) are anonymous');
+	});
+});
+
+describe('ONE_TIME_RULE', () => {
+	it('names the prices with their tiers, without Partner', () => {
+		expect(ONE_TIME_RULE).toContain(
+			'$100 for a month as Sustainer, then $25 for a month as Backer, then $5 for a month as Supporter',
+		);
+		expect(ONE_TIME_RULE).toContain('Partner is for monthly sponsors only');
+	});
+
+	it('gives an example that matches the rule in the code', () => {
+		const date = new Date('2026-01-01T00:00:00Z');
+		const status = giftStatus([{ dollars: 1500, date }], date);
+		expect(status.monthlyDollars).toBe(100);
+		expect(monthsBetween(date, status.expiresAt as Date)).toBe(15);
+		expect(ONE_TIME_RULE).toContain(
+			'A $1,500 gift, for example, is shown for 15 months as Sustainer.',
+		);
+	});
+});
+
+describe('sponsors and donate pages', () => {
+	it('state both goals in the same words', () => {
+		const sponsors = parseMarkdown(renderSponsorsPage([])).html;
+		for (const html of [sponsors, renderDonatePage()]) {
+			expect(html).toContain('costs <strong>$500/month</strong>');
+			expect(html).toContain(
+				'<strong>$1,500/month</strong> would also pay for one dedicated maintenance day per week',
+			);
+		}
+	});
+
+	it('include the tier table on the sponsors page', () => {
+		expect(parseMarkdown(renderSponsorsPage([])).html).toContain('How we thank sponsors');
+	});
+
+	it('summarise the tiers on the donate page from the same thresholds', () => {
+		const html = renderDonatePage();
+		expect(html).toContain('from $5 a month by name, from $25 with a link to their website');
+		expect(html).toContain('from $100 also in the READMEs');
+		expect(html).toContain('Donate button (Stripe) are anonymous');
 	});
 });
