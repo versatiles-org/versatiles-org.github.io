@@ -24,3 +24,6 @@ Thumbs.db
 
 # SponsorKit — generated fresh on every deploy, never committed.
 /docs/sponsors/
+
+# Working plans: kept locally, never committed.
+*_PLAN.md
