@@ -228,9 +228,20 @@ main .funding-goal {
 		font-weight: 600;
 	}
 
-	/* Tier name and amount stay on one line; the perks take the rest. */
-	tbody th,
-	td:nth-child(2) {
-		white-space: nowrap;
+	/* On wide screens, tier name and amount stay on one line and the perks take
+	 * the rest. On phones that would push the table past a 320px viewport, so
+	 * there the cells wrap and the padding tightens. */
+	@media (min-width: 40rem) {
+		tbody th,
+		td:nth-child(2) {
+			white-space: nowrap;
+		}
+	}
+
+	@media (max-width: 40rem) {
+		th,
+		td {
+			padding: 0.5rem 0.3rem;
+		}
 	}
 }
