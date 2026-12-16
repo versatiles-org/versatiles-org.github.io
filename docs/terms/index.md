@@ -6,7 +6,7 @@ menuEntry: Terms
 
 # Terms of use for tiles.versatiles.org and geocode.versatiles.org
 
-*Last changed: 16 December 2026*
+*Last changed: 17 December 2026*
 
 tiles.versatiles.org and geocode.versatiles.org exist to show what
 VersaTiles can do. They are run by Michael Kreil, a private person, in my
@@ -35,10 +35,10 @@ VersaTiles is an open-source project that runs on donations, and it is
 heavily underfunded. The servers, the data and the software cost money
 and a lot of unpaid work.
 
-If your company uses VersaTiles instead of a commercial map service, I
-expect you to give back. My recommendation: **donate 20% of what you
-save.** If commercial map hosting would cost you $1,000 a month, that is
-$200 a month, and you still save $800.
+If VersaTiles helps you, please help me keep it running. If your
+company uses VersaTiles instead of a commercial map service, I ask you
+to give back **20% of what you save.** If commercial map hosting would
+cost you $1,000 a month, that is $200 a month, and you still save $800.
 
 Donate via [GitHub Sponsors](https://github.com/sponsors/versatiles-org)
 or [Open Collective](https://opencollective.com/versatiles), or see
