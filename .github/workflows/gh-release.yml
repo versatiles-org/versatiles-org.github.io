@@ -20,9 +20,39 @@ env:
    GITHUB_ORG: versatiles-org
 
 jobs:
+   # The build job runs in Playwright's image, whose tag must match the installed
+   # Playwright exactly. Reading it from the lockfile keeps Dependabot bumps working
+   # without a workflow edit.
+   playwright-version:
+      name: Read Playwright version
+      runs-on: ubuntu-latest
+      outputs:
+         version: ${{ steps.version.outputs.version }}
+      steps:
+         - name: Checkout lockfile
+           uses: actions/checkout@v7
+           with:
+              sparse-checkout: package-lock.json
+              sparse-checkout-cone-mode: false
+
+         - name: Read version
+           id: version
+           run: echo "version=$(jq -r '.packages["node_modules/playwright"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+
    build:
       name: Lint, Test, Build
+      needs: playwright-version
       runs-on: ubuntu-latest
+      # Browsers and their system libraries come preinstalled in this image.
+      # Installing them with `playwright install --with-deps` pulled ~70 packages
+      # through apt, and the runner's Ubuntu mirror sometimes slowed to ~100 KB/s,
+      # hitting the 10-minute timeout in 3 of 15 runs. `--user 1001` is the
+      # runner's user, so checkout and Firefox see a home they own.
+      container:
+         image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+         options: --user 1001
+      # The whole job usually takes about 3 minutes; cap a hung image pull.
+      timeout-minutes: 15
       steps:
          - name: Checkout
            uses: actions/checkout@v7
@@ -72,12 +102,6 @@ jobs:
 
          # Compares the built menu across Chromium, Firefox and WebKit. Before the
          # upload on purpose: a layout broken in one browser should not deploy.
-         # Usually done in about a minute, but it once hung for 20 minutes. Fail
-         # instead of waiting for the 6-hour job default; a re-run gets a fresh runner.
-         - name: Install browsers
-           timeout-minutes: 10
-           run: npx playwright install --with-deps chromium firefox webkit
-
          - name: Cross-browser tests
            run: npx vitest run --config vitest.browsers.config.ts
 
