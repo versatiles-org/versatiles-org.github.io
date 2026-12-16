@@ -242,9 +242,7 @@ function tierStart(tier: SponsorTier): string {
  */
 export const ONE_TIME_RULE = `Each month, a one-time gift pays for the highest tier it still covers: ${ONE_TIME_PRICES.map(
 	(price) => `${usd(price)} for a month as ${tierFor(price)?.title}`,
-).join(
-	', then ',
-)}. A $1,500 gift, for example, is shown for 15 months as Sustainer. Partner is for monthly sponsors only.`;
+).join(', then ')}. A $1,000 gift, for example, is shown for 10 months as Sustainer.`;
 
 /** Why Stripe donors are missing from the lists, and what to do instead. */
 const STRIPE_NOTE =

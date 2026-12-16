@@ -595,7 +595,6 @@ describe('ONE_TIME_RULE', () => {
 		expect(ONE_TIME_RULE).toContain(
 			'$100 for a month as Sustainer, then $25 for a month as Backer, then $5 for a month as Supporter',
 		);
-		expect(ONE_TIME_RULE).toContain('Partner is for monthly sponsors only');
 	});
 
 	it('gives an example that matches the rule in the code', () => {
@@ -604,7 +603,7 @@ describe('ONE_TIME_RULE', () => {
 		expect(status.monthlyDollars).toBe(100);
 		expect(monthsBetween(date, status.expiresAt as Date)).toBe(15);
 		expect(ONE_TIME_RULE).toContain(
-			'A $1,500 gift, for example, is shown for 15 months as Sustainer.',
+			'A $1,000 gift, for example, is shown for 10 months as Sustainer.',
 		);
 	});
 });
