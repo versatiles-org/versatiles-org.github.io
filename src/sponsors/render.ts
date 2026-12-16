@@ -634,7 +634,7 @@ export function renderDonatePage(): string {
 
 <p>The maps, tools and downloads of VersaTiles are free and open source, but running them isn't free. ${GOAL_TEXT}</p>
 
-<p>If VersaTiles is useful to you, please chip in. Monthly support helps most because we can plan around it, and a one-off donation is just as welcome.</p>
+<p>If VersaTiles is useful to you, please chip in. Monthly support helps most because we can plan around it, but a one-off donation is welcome too.</p>
 
 <!-- funding-goal -->
 
