@@ -27,14 +27,12 @@ export interface SponsorEntry {
 	name: string;
 	/** Best link for the sponsor, or an empty string for none. */
 	link: string;
-	/** Effective monthly amount in USD. */
+	/** The tier amount the sponsor is shown at, USD/month. */
 	monthlyDollars: number;
-	/**
-	 * True for a single contribution rather than a recurring pledge. Upstream
-	 * still reports these in `monthlyDollars`, so anything summing amounts as
-	 * income must check this flag — see {@link summarizeIncome}.
-	 */
-	isOneTime?: boolean;
+	/** Monthly pledges, USD/month: the income {@link summarizeIncome} counts as recurring. */
+	recurringDollars: number;
+	/** One-time money behind a listing that is still running, USD. */
+	oneTimeDollars: number;
 	/**
 	 * True for a sponsor who asked not to be named. They are counted — in the
 	 * income totals and in the tally at the foot of the list — but never named.
@@ -54,6 +52,11 @@ export interface RawSponsorship {
 	monthlyDollars: number;
 	isOneTime?: boolean;
 	privacyLevel?: string;
+	/**
+	 * The money behind `monthlyDollars`, as `./sources.ts` writes it. Missing in
+	 * data from before it existed; see {@link toSponsorEntry}.
+	 */
+	raw?: { pledgeDollars?: number; giftDollars?: number };
 }
 
 /**
@@ -85,23 +88,14 @@ export const README_MIN_DOLLARS = 100;
 export const SPONSOR_LINK_REL = 'sponsored';
 
 /**
- * Whether a sponsorship is live and reaches {@link MIN_SPONSOR_DOLLARS}.
+ * Whether a sponsorship reaches {@link MIN_SPONSOR_DOLLARS}.
  *
- * Expired records: `includePastSponsors` pulls them into the fetch
- * (`monthlyDollars: -1`) so `prorateOnetime` can decay one-time gifts, but they
- * must never reach a renderer: SponsorKit's `partitionTiers` has no bucket for
- * a negative amount and falls back to the *first* tier, so a long-lapsed $5
- * sponsor would be drawn as a Partner at XL size.
- *
- * Open Collective accepts custom amounts down to $1, and SEO spammers use that:
- * a $1 gift from "Love My Puppy" buys a backlink from our sponsors page, README
- * graphic and JSON. Anything below the minimum is dropped from every output —
- * names, graphic, and income totals alike, since a $1 backlink purchase is not
- * support the project can plan around.
- *
- * Safe for one-time gifts: SponsorKit prorates an expired GitHub one-time gift
- * to a tier threshold ($25 and up) or -1, never to a few dollars, and Open
- * Collective reports the gift's real amount.
+ * Open Collective accepts custom amounts down to $1, and SEO spammers use that.
+ * A one-time gift under $5 already buys no month (see `./gifts.ts`); this drops
+ * monthly pledges under $5 too, from every output — names, graphic, and income
+ * totals alike, since a $1 backlink purchase is not support the project can plan
+ * around. It also guards against a non-positive amount ever reaching
+ * SponsorKit's `partitionTiers`, which would draw it in the *first* tier.
  */
 export function meetsMinimum(s: RawSponsorship): boolean {
 	return s.monthlyDollars >= MIN_SPONSOR_DOLLARS;
@@ -160,9 +154,10 @@ export function toSponsorEntry(s: RawSponsorship): SponsorEntry {
 			? websiteUrl || linkUrl || (login ? `https://github.com/${login}` : '')
 			: '',
 		monthlyDollars: s.monthlyDollars,
-		// SponsorKit reports one-time gifts in `monthlyDollars` too, so the income
-		// summary needs this flag to avoid counting them as recurring.
-		isOneTime: s.isOneTime ?? false,
+		// Data from before `raw` existed (an old sponsors.json in the dev fixture)
+		// falls back to the shown amount, split by the one-time flag.
+		recurringDollars: s.raw?.pledgeDollars ?? (s.isOneTime ? 0 : s.monthlyDollars),
+		oneTimeDollars: s.raw?.giftDollars ?? (s.isOneTime ? s.monthlyDollars : 0),
 		isAnonymous: !isNameable(s),
 	};
 }
@@ -195,13 +190,6 @@ export const FUNDING_GOALS = { servers: 500, maintenance: 1500 };
 function usd(dollars: number): string {
 	return `$${dollars.toLocaleString('en-US')}`;
 }
-
-/**
- * Label for the one-time givers, who sit outside the tiers. Exported because
- * `sponsor.config.ts` titles the matching section of the SVG with it — the
- * graphic and the text list should never disagree on the wording.
- */
-export const ONE_TIME_TITLE = 'One-time contributions';
 
 /** Label for the tally of sponsors who asked not to be named. */
 const ANONYMOUS_TITLE = 'Anonymous';
@@ -282,16 +270,15 @@ export function groupByTier(sponsors: SponsorEntry[], tiers: SponsorTier[]): Spo
 /**
  * Aggregate income figures derived from the sponsor list.
  *
- * Deliberately keeps recurring and one-time money apart: upstream reports both
- * in `monthlyDollars`, so a plain sum over that field badly overstates what
- * actually arrives every month.
+ * Deliberately keeps recurring and one-time money apart: a one-time gift is
+ * shown at a monthly tier, but it is not a monthly rate the project can plan on.
  */
 export interface SponsorIncome {
 	/** Sum of the recurring pledges, USD/month — the only genuine per-month rate. */
 	recurringMonthlyDollars: number;
 	/** How many sponsors make up `recurringMonthlyDollars`. */
 	recurringCount: number;
-	/** Sum of the one-time contributions still listed, USD — a total, not a rate. */
+	/** One-time money behind the listings still running, USD — a total, not a rate. */
 	oneTimeDollars: number;
 	/** How many sponsors make up `oneTimeDollars`. */
 	oneTimeCount: number;
@@ -300,15 +287,13 @@ export interface SponsorIncome {
 /**
  * Split the sponsor list into recurring monthly income and one-time money.
  *
- * Non-positive amounts (past / expired sponsors) are dropped, matching
+ * Sponsors not shown (non-positive `monthlyDollars`) are dropped, matching
  * {@link groupByTier}, so the figures always describe the sponsors on the page.
+ * A sponsor with both a pledge and a gift counts towards both figures.
  *
  * Caveats worth remembering before quoting these numbers:
  *   - They are gross. Payment and fiscal-host fees are not deducted.
- *   - A sponsor merged across both providers has their amounts summed and
- *     counts as recurring unless *every* merged record was one-time, so a mixed
- *     sponsor inflates `recurringMonthlyDollars`.
- *   - `oneTimeDollars` covers only contributions still in the list, not
+ *   - `oneTimeDollars` covers only gifts whose listing is still running, not
  *     everything ever received.
  */
 export function summarizeIncome(sponsors: SponsorEntry[]): SponsorIncome {
@@ -321,12 +306,13 @@ export function summarizeIncome(sponsors: SponsorEntry[]): SponsorIncome {
 
 	for (const sponsor of sponsors) {
 		if (sponsor.monthlyDollars <= 0) continue;
-		if (sponsor.isOneTime) {
-			income.oneTimeDollars += sponsor.monthlyDollars;
-			income.oneTimeCount++;
-		} else {
-			income.recurringMonthlyDollars += sponsor.monthlyDollars;
+		if (sponsor.recurringDollars > 0) {
+			income.recurringMonthlyDollars += sponsor.recurringDollars;
 			income.recurringCount++;
+		}
+		if (sponsor.oneTimeDollars > 0) {
+			income.oneTimeDollars += sponsor.oneTimeDollars;
+			income.oneTimeCount++;
 		}
 	}
 
@@ -455,18 +441,15 @@ export function renderSponsorLinks(sponsors: SponsorEntry[]): string {
 }
 
 /**
- * Render one line per non-empty tier, highest first, then a line of one-time
- * givers, then a tally of anonymous sponsors — each a bold title followed by
- * the sponsors' names.
+ * Render one line per non-empty tier, highest first, then a tally of anonymous
+ * sponsors — each a bold title followed by the sponsors' names.
  *
  * A line per tier rather than a heading and a bullet list: with a handful of
  * names per tier the headings dominated the page, and the graphic above already
  * carries the visual weight.
  *
- * Only recurring sponsors are placed in tiers. The tiers are monthly rates, and
- * upstream reports a one-time gift in `monthlyDollars` as though it recurred —
- * so bucketing them together would rank a single $100 gift above a standing
- * $25/month pledge. One-time givers are listed by amount instead.
+ * One-time givers sit in the tiers like everyone else: `monthlyDollars` is the
+ * tier their gift pays for this month (see `./gifts.ts`).
  *
  * Anonymous sponsors are counted rather than named. Without that tally the page
  * contradicts itself: the income sentence counts everyone, so it would claim
@@ -476,19 +459,12 @@ export function renderTierLines(sponsors: SponsorEntry[], tiers: SponsorTier[]):
 	const line = (title: string, group: SponsorEntry[]) =>
 		`**${title}:** ${renderSponsorLinks(group)}`;
 
-	const named = sponsors.filter((s) => !s.isAnonymous);
-
 	const lines = groupByTier(
-		named.filter((s) => !s.isOneTime),
+		sponsors.filter((s) => !s.isAnonymous),
 		tiers,
 	)
 		.filter((g) => g.sponsors.length > 0)
 		.map((g) => line(g.tier.title, g.sponsors));
-
-	const oneTime = named
-		.filter((s) => s.isOneTime && s.monthlyDollars > 0)
-		.sort((a, b) => b.monthlyDollars - a.monthlyDollars);
-	if (oneTime.length > 0) lines.push(line(ONE_TIME_TITLE, oneTime));
 
 	const anonymous = sponsors.filter((s) => s.isAnonymous && s.monthlyDollars > 0).length;
 	if (anonymous > 0) {

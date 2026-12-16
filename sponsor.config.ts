@@ -36,23 +36,15 @@
  * The tier thresholds and all Markdown rendering live in the unit-tested
  * `src/sponsors/render.ts`; this file only wires SponsorKit to them.
  *
- * One-time gifts — `prorateOnetime` spreads a single contribution across the
- * months it covers instead of dropping the sponsor the moment GitHub stops
- * marking the sponsorship active. It needs `includePastSponsors` to do anything
- * at all: without it the GitHub query runs with `activeOnly: true`, so an
- * inactive sponsorship is never fetched and the proration branch is dead code.
- * Together they mean expired records now reach `onSponsorsReady`, which is why
- * it filters before rendering — see `meetsMinimum` in `src/sponsors/render.ts`.
+ * Data — our own provider (`src/sponsors/provider.ts`) fetches GitHub and Open
+ * Collective, merges each sponsor across both and applies the one-time gift
+ * rule (`src/sponsors/gifts.ts`). SponsorKit gets one clean entry per sponsor,
+ * whose `monthlyDollars` is the tier to show, and only draws. So none of
+ * SponsorKit's own proration, past-sponsor or merge options are used here.
  *
- * Currency — everything downstream assumes USD:
- *   - GitHub always reports `monthlyPriceInDollars`, so that side is USD by
- *     construction.
- *   - SponsorKit's Open Collective provider copies `order.amount.value` into
- *     `monthlyDollars` without requesting a currency or converting (unlike its
- *     Afdian/Liberapay providers, which do convert). Our collective is
- *     configured in USD, so this is correct today — but switching the
- *     collective to another currency would silently mislabel those amounts as
- *     dollars, and skew the funding figures on the page along with them.
+ * Currency — everything downstream assumes USD. GitHub reports dollars by
+ * construction; the provider refuses Open Collective amounts in any other
+ * currency rather than mislabel them.
  *
  * Credentials come from the environment (never commit them). See the workflow:
  *   SPONSORKIT_GITHUB_TOKEN, SPONSORKIT_OPENCOLLECTIVE_KEY
@@ -66,13 +58,13 @@ import {
 	isLinkable,
 	isNameable,
 	meetsMinimum,
-	ONE_TIME_TITLE,
 	README_MIN_DOLLARS,
 	renderSponsorsPage,
 	SPONSOR_TIERS,
 	summarizeIncome,
 	toSponsorEntry,
 } from './src/sponsors/render.ts';
+import { versatilesProvider } from './src/sponsors/provider.ts';
 
 /**
  * How many characters of a sponsor's name the graphic shows.
@@ -90,13 +82,12 @@ const NAME = { maxLength: 16 };
 
 /**
  * Pair each tier with a render preset. Avatar size is the whole prominence
- * signal, so it descends strictly with the level of commitment:
+ * signal, so it descends strictly with the tier:
  *
- *   Partner 90 › Sustainer 70 › Backer 50 › Supporter 35 › one-time 25
+ *   Partner 90 › Sustainer 70 › Backer 50 › Supporter 35
  *
- * One-time gifts sit below every recurring tier deliberately. The tiers rank
- * ongoing commitment — what the project can actually plan around — not the size
- * of a single payment, so a lapsing gift should never outrank a standing pledge.
+ * One-time gifts are drawn in the tier they pay for this month. Partner stays
+ * out of their reach (see `src/sponsors/gifts.ts`).
  *
  * Box widths are about names, not prominence: names render at 12px (see
  * `svgInlineCSS`), averaging roughly 6.6px per character, so a 16-character name
@@ -112,49 +103,23 @@ const PRESET_BY_TITLE: Record<string, Tier['preset']> = {
 	Sustainer: { ...tierPresets.large, boxWidth: 115, name: NAME },
 	Backer: { ...tierPresets.medium, boxWidth: 110, name: NAME },
 	Supporter: { ...tierPresets.small, boxWidth: 110, boxHeight: 64, name: NAME },
-	[ONE_TIME_TITLE]: { ...tierPresets.xs, boxWidth: 110, boxHeight: 52, name: NAME },
 };
 
-/**
- * Amount stamped on one-time gifts so the graphic can bucket them separately.
- *
- * SponsorKit's `partitionTiers` only reads `monthlyDollars`, so a $100 one-time
- * gift would otherwise be drawn in the $100/month "Sustainer" tier, outranking a
- * standing $25/month pledge — exactly the inversion the Markdown lists avoid.
- * No recurring sponsor can be negative, so a negative threshold is an exclusive
- * bucket. Applied in `onBeforeRenderer`, never to the data we write ourselves.
- */
-const ONE_TIME_DOLLARS = -1;
-
-/**
- * The canonical tiers plus a trailing bucket for one-time gifts. Sorted by
- * amount, `ONE_TIME_DOLLARS` places it last — the same order the Markdown uses.
- *
- * "Supporter" is still the only tier resolving to 0, which `partitionTiers`
- * requires (it throws otherwise). The one-time bucket is ignored by proration,
- * which only considers tiers with a positive `monthlyDollars`.
- */
-const tiers: Tier[] = [
-	...SPONSOR_TIERS.map((tier) => {
-		// `PRESET_BY_TITLE` is keyed by tier title, so renaming a tier in
-		// `SPONSOR_TIERS` without renaming the key here would leave the preset
-		// undefined — and SponsorKit quietly falls back to `tierPresets.base`,
-		// which has no `name`, dropping that tier's names from the graphic. Fail
-		// loudly instead of shipping a silently degraded image.
-		const preset = PRESET_BY_TITLE[tier.title];
-		if (!preset) throw new Error(`No render preset for tier "${tier.title}"`);
-		return {
-			title: tier.title,
-			monthlyDollars: tier.minMonthlyDollars === 0 ? undefined : tier.minMonthlyDollars,
-			preset,
-		};
-	}),
-	{
-		title: ONE_TIME_TITLE,
-		monthlyDollars: ONE_TIME_DOLLARS,
-		preset: PRESET_BY_TITLE[ONE_TIME_TITLE],
-	},
-];
+/** The canonical tiers, each with its render preset. */
+const tiers: Tier[] = SPONSOR_TIERS.map((tier) => {
+	// `PRESET_BY_TITLE` is keyed by tier title, so renaming a tier in
+	// `SPONSOR_TIERS` without renaming the key here would leave the preset
+	// undefined — and SponsorKit quietly falls back to `tierPresets.base`,
+	// which has no `name`, dropping that tier's names from the graphic. Fail
+	// loudly instead of shipping a silently degraded image.
+	const preset = PRESET_BY_TITLE[tier.title];
+	if (!preset) throw new Error(`No render preset for tier "${tier.title}"`);
+	return {
+		title: tier.title,
+		monthlyDollars: tier.minMonthlyDollars === 0 ? undefined : tier.minMonthlyDollars,
+		preset,
+	};
+});
 
 /**
  * Draws the README graphic: SponsorKit's own tier layout, plus an invitation
@@ -195,7 +160,9 @@ async function composeReadmeGraphic(
 }
 
 export default defineConfig({
-	// --- Providers (tokens/keys are read from the environment) ---
+	// --- Data (tokens/keys are read from the environment) ---
+	// Our provider reads these accounts; SponsorKit's own providers are not used.
+	providers: [versatilesProvider],
 	github: {
 		login: 'versatiles-org',
 		type: 'organization',
@@ -204,28 +171,11 @@ export default defineConfig({
 		slug: 'versatiles',
 	},
 
-	// Combine a person sponsoring via both GitHub and Open Collective into one.
-	sponsorsAutoMerge: true,
-
-	// Decay a one-time gift across the months it covers rather than dropping the
-	// sponsor as soon as the sponsorship goes inactive. `includePastSponsors` is
-	// what makes the fetch return those inactive records in the first place; on
-	// its own `prorateOnetime` would never run. Expired entries are filtered out
-	// again in `onSponsorsReady` (GitHub only — the Open Collective provider has
-	// no proration path, so one-time gifts there still lapse immediately).
-	//
-	// `includePastSponsors` is load-bearing twice over: `partitionTiers` keeps a
-	// sponsor only if `monthlyDollars > 0 || includePastSponsors`, so turning it
-	// off would also drop every one-time gift out of the graphic, since they are
-	// stamped with the negative ONE_TIME_DOLLARS before rendering.
-	prorateOnetime: true,
-	includePastSponsors: true,
-
 	// --- Output ---
 	// Written under `docs/` so the build publishes them to versatiles.org/sponsors/.
 	outputDir: 'docs/sponsors',
-	// No 'json': `onSponsorsReady` writes sponsors.json itself, from amounts the
-	// providers actually reported rather than the render-only sentinel below.
+	// No 'json': `onSponsorsReady` writes sponsors.json itself, from the list
+	// before `onBeforeRenderer` strips links.
 	formats: ['svg', 'png'],
 
 	// Two graphics from the same data. Each render inherits every option below
@@ -234,8 +184,7 @@ export default defineConfig({
 		{ name: 'sponsors' },
 		{
 			name: 'sponsors-readme',
-			// Runs after onBeforeRenderer, so one-time gifts carry the -1 sentinel
-			// by now and stay out of the README graphic.
+			// One-time gifts count too, at the tier they pay for this month.
 			filter: (s) => s.monthlyDollars >= README_MIN_DOLLARS,
 			customComposer: composeReadmeGraphic,
 		},
@@ -247,25 +196,19 @@ export default defineConfig({
 	tiers,
 
 	/**
-	 * Move one-time gifts into their own tier for the picture only.
+	 * Drop the link of everyone below MIN_LINK_DOLLARS a month and of Open
+	 * Collective's throwaway guest slugs. SponsorKit omits the `href` entirely
+	 * when neither URL is set, so the avatar is no link at all.
 	 *
 	 * Returns new objects rather than mutating: the array SponsorKit hands us is
-	 * a shallow copy, so editing a sponsor in place would corrupt the amounts
-	 * everywhere else. `sponsors.json` is written by `onSponsorsReady` from the
-	 * untouched list, which is why `formats` above stops at svg/png — SponsorKit
-	 * serialises its JSON from the same array it draws from, sentinel included.
+	 * a shallow copy, so editing a sponsor in place would change it everywhere.
 	 */
 	onBeforeRenderer: (sponsors: Sponsorship[]) =>
-		sponsors.map((s) => {
-			// Drop the link of everyone below MIN_LINK_DOLLARS a month and of Open
-			// Collective's throwaway guest slugs. SponsorKit omits the `href`
-			// entirely when neither URL is set, so the avatar is no link at all.
-			// Decided on the real amount, before the one-time sentinel replaces it.
-			const linked = isLinkable(s)
+		sponsors.map((s) =>
+			isLinkable(s)
 				? s
-				: { ...s, sponsor: { ...s.sponsor, websiteUrl: undefined, linkUrl: undefined } };
-			return linked.isOneTime ? { ...linked, monthlyDollars: ONE_TIME_DOLLARS } : linked;
-		}),
+				: { ...s, sponsor: { ...s.sponsor, websiteUrl: undefined, linkUrl: undefined } },
+		),
 
 	// SponsorKit's default stylesheet, with names dropped to 12px so a
 	// 16-character name fits the box widths above. Everything else is its
@@ -298,7 +241,7 @@ text {
 	 * is what keeps every output of a run describing the same sponsors.
 	 */
 	onSponsorsReady(sponsors: Sponsorship[]) {
-		// `meetsMinimum` drops expired records and $1 SEO-spam gifts — see render.ts.
+		// `meetsMinimum` drops pledges under $5, mostly SEO spam — see render.ts.
 		const active = sponsors.filter(meetsMinimum);
 		const listed = active.filter(isNameable);
 
@@ -313,10 +256,10 @@ text {
 			renderSponsorsPage(entries, SPONSOR_TIERS, income),
 		);
 
-		// Written here rather than via `formats`, so it records the real amounts
-		// instead of the one-time sentinel `onBeforeRenderer` applies. Avatars are
-		// already resolved by this point, and the 2-space indent matches what
-		// SponsorKit used to emit, so consumers see no change.
+		// Written here rather than via `formats`, so it lists sponsors as the
+		// provider made them, with `raw` (pledge and gift amounts) and before
+		// `onBeforeRenderer` drops links. Avatars are already resolved by this
+		// point, and the 2-space indent matches what SponsorKit used to emit.
 		writeFileSync(
 			resolve(process.cwd(), 'docs/sponsors/sponsors.json'),
 			JSON.stringify(listed, null, 2),

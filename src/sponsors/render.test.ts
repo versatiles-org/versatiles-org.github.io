@@ -21,17 +21,22 @@ import {
 	toSponsorEntry,
 } from './render.ts';
 
+/** A sponsor with a monthly pledge. */
 const entry = (name: string, monthlyDollars: number, link = ''): SponsorEntry => ({
 	name,
 	link,
 	monthlyDollars,
+	recurringDollars: monthlyDollars,
+	oneTimeDollars: 0,
 });
 
-const oneTime = (name: string, monthlyDollars: number): SponsorEntry => ({
+/** A sponsor shown for one-time gifts: `paid` in total, shown at `monthlyDollars`. */
+const oneTime = (name: string, paid: number, monthlyDollars = 5): SponsorEntry => ({
 	name,
 	link: '',
 	monthlyDollars,
-	isOneTime: true,
+	recurringDollars: 0,
+	oneTimeDollars: paid,
 });
 
 describe('groupByTier', () => {
@@ -91,7 +96,8 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 			name: 'Acme Inc',
 			link: 'https://acme.test',
 			monthlyDollars: 25,
-			isOneTime: false,
+			recurringDollars: 25,
+			oneTimeDollars: 0,
 			isAnonymous: false,
 		});
 	});
@@ -174,11 +180,23 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 		expect(isLinkable({ sponsor: { login: 'guest-fcdc0bca' }, monthlyDollars: 500 })).toBe(false);
 	});
 
-	it('carries the one-time flag through, defaulting to recurring', () => {
+	it('takes the money from raw, which the provider writes', () => {
 		expect(
-			toSponsorEntry({ sponsor: { login: 'a' }, monthlyDollars: 5, isOneTime: true }).isOneTime,
-		).toBe(true);
-		expect(toSponsorEntry({ sponsor: { login: 'a' }, monthlyDollars: 5 }).isOneTime).toBe(false);
+			toSponsorEntry({
+				sponsor: { login: 'a' },
+				monthlyDollars: 200,
+				raw: { pledgeDollars: 200, giftDollars: 150 },
+			}),
+		).toMatchObject({ monthlyDollars: 200, recurringDollars: 200, oneTimeDollars: 150 });
+	});
+
+	it('falls back to the one-time flag for data without raw', () => {
+		const s = { sponsor: { login: 'a' }, monthlyDollars: 50 };
+		expect(toSponsorEntry({ ...s, isOneTime: true })).toMatchObject({
+			recurringDollars: 0,
+			oneTimeDollars: 50,
+		});
+		expect(toSponsorEntry(s)).toMatchObject({ recurringDollars: 50, oneTimeDollars: 0 });
 	});
 
 	it('drops expired records', () => {
@@ -225,17 +243,30 @@ describe('summarizeIncome', () => {
 		});
 	});
 
-	it('treats a missing isOneTime flag as recurring', () => {
+	it('counts a sponsor with a pledge and a gift towards both figures', () => {
 		expect(
-			summarizeIncome([entry('Acme', 25)].map((e) => ({ ...e, isOneTime: undefined }))),
-		).toMatchObject({ recurringMonthlyDollars: 25, oneTimeDollars: 0 });
+			summarizeIncome([
+				{
+					name: 'both',
+					link: '',
+					monthlyDollars: 200,
+					recurringDollars: 200,
+					oneTimeDollars: 150,
+				},
+			]),
+		).toEqual({
+			recurringMonthlyDollars: 200,
+			recurringCount: 1,
+			oneTimeDollars: 150,
+			oneTimeCount: 1,
+		});
 	});
 
 	it('drops non-positive amounts, like the tier lists do', () => {
 		const income = summarizeIncome([
 			entry('past', -1),
 			entry('zero', 0),
-			oneTime('expired', -1),
+			oneTime('expired', 100, 0),
 			entry('live', 10),
 		]);
 		expect(income).toEqual({
@@ -372,13 +403,12 @@ describe('renderTierLines', () => {
 		);
 	});
 
-	it('keeps one-time givers out of the tiers, on their own line by amount', () => {
+	it('places one-time givers in the tier their gift pays for this month', () => {
 		const md = renderTierLines(
-			[oneTime('Gift', 100), entry('Pledge', 25), oneTime('Small gift', 5)],
+			[oneTime('Gift', 1500, 100), entry('Pledge', 25), oneTime('Small gift', 5, 5)],
 			SPONSOR_TIERS,
 		);
-		// The $100 gift must not outrank the standing $25/month pledge.
-		expect(md).toBe('**Backer:** Pledge\n\n**One-time contributions:** Gift, Small gift');
+		expect(md).toBe('**Sustainer:** Gift\n\n**Backer:** Pledge\n\n**Supporter:** Small gift');
 	});
 
 	it('tallies anonymous sponsors instead of naming them', () => {
@@ -389,6 +419,8 @@ describe('renderTierLines', () => {
 					name: 'Secret Corp',
 					link: 'https://secret.test',
 					monthlyDollars: 5,
+					recurringDollars: 5,
+					oneTimeDollars: 0,
 					isAnonymous: true,
 				},
 			],
@@ -402,8 +434,8 @@ describe('renderTierLines', () => {
 	it('pluralises the anonymous tally and counts one-time givers too', () => {
 		const md = renderTierLines(
 			[
-				{ name: 'a', link: '', monthlyDollars: 5, isAnonymous: true },
-				{ name: 'b', link: '', monthlyDollars: 100, isOneTime: true, isAnonymous: true },
+				{ ...entry('a', 5), isAnonymous: true },
+				{ ...oneTime('b', 1000, 100), isAnonymous: true },
 			],
 			SPONSOR_TIERS,
 		);
@@ -414,18 +446,14 @@ describe('renderTierLines', () => {
 		expect(renderTierLines([entry('Public', 25)], SPONSOR_TIERS)).not.toContain('Anonymous');
 	});
 
-	it('omits the one-time line when there is none', () => {
-		expect(renderTierLines([entry('Pledge', 25)], SPONSOR_TIERS)).not.toContain('One-time');
-	});
-
 	it('falls back to an empty-state line when there are no sponsors', () => {
 		expect(renderTierLines([], SPONSOR_TIERS)).toContain('No sponsors yet');
 	});
 
 	it('falls back to the empty state when every sponsor has expired', () => {
-		expect(renderTierLines([entry('past', -1), oneTime('gone', -1)], SPONSOR_TIERS)).toContain(
-			'No sponsors yet',
-		);
+		expect(
+			renderTierLines([entry('past', -1), oneTime('gone', 100, 0)], SPONSOR_TIERS),
+		).toContain('No sponsors yet');
 	});
 });
 
@@ -460,18 +488,15 @@ describe('renderSponsorsPage', () => {
 		expect(html).not.toContain('Private');
 	});
 
-	it('separates one-time givers from tiered sponsors on the page', () => {
+	it('lists one-time givers in their tier but counts their money apart', () => {
 		const { html } = parseMarkdown(
-			renderSponsorsPage([
-				entry('Pledger', 25),
-				{ name: 'Gifter', link: '', monthlyDollars: 100, isOneTime: true },
-			]),
+			renderSponsorsPage([entry('Pledger', 25), oneTime('Gifter', 1500, 100)]),
 		);
-		expect(html).toContain('<strong>Backer:</strong>');
-		expect(html).toContain('<strong>One-time contributions:</strong>');
+		expect(html).toContain('<strong>Sustainer:</strong> Gifter');
+		expect(html).toContain('<strong>Backer:</strong> Pledger');
 		// $25/month recurring is the only income measured against the goal.
 		expect(html).toContain('$25/month');
-		expect(html).toContain('Another <strong>$100</strong>');
+		expect(html).toContain('Another <strong>$1,500</strong>');
 	});
 
 	it('keeps the sponsored rel on name links through the Markdown renderer', () => {
