@@ -599,9 +599,9 @@ describe('ONE_TIME_RULE', () => {
 
 	it('gives an example that matches the rule in the code', () => {
 		const date = new Date('2026-01-01T00:00:00Z');
-		const status = giftStatus([{ dollars: 1500, date }], date);
+		const status = giftStatus([{ dollars: 1000, date }], date);
 		expect(status.monthlyDollars).toBe(100);
-		expect(monthsBetween(date, status.expiresAt as Date)).toBe(15);
+		expect(monthsBetween(date, status.expiresAt as Date)).toBe(10);
 		expect(ONE_TIME_RULE).toContain(
 			'A $1,000 gift, for example, is shown for 10 months as Sustainer.',
 		);
