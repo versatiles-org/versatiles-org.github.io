@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { parseMarkdown } from '../cms/markdown.ts';
 import {
 	groupByTier,
+	isLinkable,
 	isNameable,
+	MIN_LINK_DOLLARS,
 	MIN_SPONSOR_DOLLARS,
 	meetsMinimum,
 	PAYMENT_METHODS,
@@ -11,7 +13,6 @@ import {
 	renderFundingGoal,
 	renderIncomeSummary,
 	renderSponsorLinks,
-	renderSponsorsListFile,
 	renderSponsorsPage,
 	renderTierLines,
 	SPONSOR_TIERS,
@@ -104,14 +105,14 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 					name: 'Guest',
 					linkUrl: 'https://opencollective.com/guest-fcdc0bca',
 				},
-				monthlyDollars: 5,
+				monthlyDollars: 25,
 			}),
 		).toMatchObject({ name: 'Guest', link: '' });
 
 		expect(
 			toSponsorEntry({
 				sponsor: { login: 'incognito-38f4031f', name: 'Incognito' },
-				monthlyDollars: 5,
+				monthlyDollars: 25,
 			}).link,
 		).toBe('');
 	});
@@ -120,7 +121,7 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 		expect(
 			toSponsorEntry({
 				sponsor: { login: 'guest-house', linkUrl: 'https://guest.test' },
-				monthlyDollars: 5,
+				monthlyDollars: 25,
 			}).link,
 		).toBe('https://guest.test');
 	});
@@ -139,19 +140,38 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 	});
 
 	it('falls back to the login and a GitHub profile URL', () => {
-		expect(toSponsorEntry({ sponsor: { login: 'ghost' }, monthlyDollars: 5 })).toMatchObject({
+		expect(toSponsorEntry({ sponsor: { login: 'ghost' }, monthlyDollars: 25 })).toMatchObject({
 			name: 'ghost',
 			link: 'https://github.com/ghost',
 		});
 	});
 
-	it('prefers linkUrl over websiteUrl', () => {
+	it('prefers the website over the profile page, like the graphic', () => {
 		expect(
 			toSponsorEntry({
 				sponsor: { login: 'a', linkUrl: 'https://link.test', websiteUrl: 'https://site.test' },
-				monthlyDollars: 5,
+				monthlyDollars: 25,
 			}).link,
-		).toBe('https://link.test');
+		).toBe('https://site.test');
+	});
+
+	it('links nobody below $25 a month, recurring or one-time', () => {
+		const sponsor = { login: 'lovemypuppy', websiteUrl: 'https://shop.test' };
+		expect(MIN_LINK_DOLLARS).toBe(25);
+		expect(toSponsorEntry({ sponsor, monthlyDollars: 5 }).link).toBe('');
+		expect(toSponsorEntry({ sponsor, monthlyDollars: 24.99 }).link).toBe('');
+		expect(toSponsorEntry({ sponsor, monthlyDollars: 10, isOneTime: true }).link).toBe('');
+		expect(toSponsorEntry({ sponsor, monthlyDollars: 25 }).link).toBe('https://shop.test');
+		expect(toSponsorEntry({ sponsor, monthlyDollars: 50, isOneTime: true }).link).toBe(
+			'https://shop.test',
+		);
+	});
+
+	it('decides links for the graphic by the same rule', () => {
+		const s = { sponsor: { login: 'a' } };
+		expect(isLinkable({ ...s, monthlyDollars: 5 })).toBe(false);
+		expect(isLinkable({ ...s, monthlyDollars: 25 })).toBe(true);
+		expect(isLinkable({ sponsor: { login: 'guest-fcdc0bca' }, monthlyDollars: 500 })).toBe(false);
 	});
 
 	it('carries the one-time flag through, defaulting to recurring', () => {
@@ -323,10 +343,17 @@ describe('renderFundingGoal', () => {
 });
 
 describe('renderSponsorLinks', () => {
-	it('joins names with commas, linking those that have a link', () => {
+	it('joins names with commas, linking those that have a link as sponsored', () => {
 		expect(renderSponsorLinks([entry('Acme', 25, 'https://acme.test'), entry('Nobody', 5)])).toBe(
-			'[Acme](https://acme.test), Nobody',
+			'<a href="https://acme.test" rel="sponsored">Acme</a>, Nobody',
 		);
+	});
+
+	it('escapes names and links', () => {
+		expect(renderSponsorLinks([entry('A & <B>', 25, 'https://x.test/?a=1&b="2"')])).toBe(
+			'<a href="https://x.test/?a=1&amp;b=&quot;2&quot;" rel="sponsored">A &amp; &lt;B&gt;</a>',
+		);
+		expect(renderSponsorLinks([entry('<script>', 5)])).toBe('&lt;script&gt;');
 	});
 
 	it('renders a single sponsor without a trailing comma', () => {
@@ -340,7 +367,9 @@ describe('renderTierLines', () => {
 			[entry('Big', 500, 'https://big.test'), entry('Small', 5), entry('Other', 5)],
 			SPONSOR_TIERS,
 		);
-		expect(md).toBe('**Partner:** [Big](https://big.test)\n\n**Supporter:** Small, Other');
+		expect(md).toBe(
+			'**Partner:** <a href="https://big.test" rel="sponsored">Big</a>\n\n**Supporter:** Small, Other',
+		);
 	});
 
 	it('keeps one-time givers out of the tiers, on their own line by amount', () => {
@@ -445,6 +474,11 @@ describe('renderSponsorsPage', () => {
 		expect(html).toContain('Another <strong>$100</strong>');
 	});
 
+	it('keeps the sponsored rel on name links through the Markdown renderer', () => {
+		const { html } = parseMarkdown(renderSponsorsPage([entry('Acme', 100, 'https://acme.test')]));
+		expect(html).toContain('<a href="https://acme.test" rel="sponsored">Acme</a>');
+	});
+
 	it('thanks the sponsors above the graphic', () => {
 		const { html } = parseMarkdown(renderSponsorsPage([entry('Acme', 25)]));
 		expect(html).toContain('thank you!');
@@ -490,14 +524,5 @@ describe('renderDonatePage', () => {
 		expect(html).toContain('$500/month');
 		expect(html).toContain('$1,500/month');
 		expect(html).toContain('<!-- funding-goal -->');
-	});
-});
-
-describe('renderSponsorsListFile', () => {
-	it('produces the plain name list with a heading and tiered names', () => {
-		const md = renderSponsorsListFile([entry('Acme', 500, 'https://acme.test')]);
-		expect(md.startsWith('# Sponsors')).toBe(true);
-		expect(md).toContain('**Partner:**');
-		expect(md).toContain('[Acme](https://acme.test)');
 	});
 });

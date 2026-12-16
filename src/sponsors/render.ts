@@ -57,10 +57,32 @@ export interface RawSponsorship {
 }
 
 /**
- * The smallest contribution, in USD, that counts as a sponsorship: the "$5 → your
- * name joins the SPONSORS list" promise of the entry tiers.
+ * The smallest contribution, in USD, that counts as a sponsorship: the $5 entry
+ * tier, whose sponsors are named on versatiles.org/sponsors.
  */
 export const MIN_SPONSOR_DOLLARS = 5;
+
+/**
+ * The smallest amount, in USD/month, that earns a link to the sponsor's website:
+ * the Backer tier. Below it a sponsor is named and shown, but not linked.
+ *
+ * A link is a perk of the Backer tier. It also keeps the entry tier useless for
+ * buying backlinks: SEO spammers sponsored at $5/month to get one.
+ */
+export const MIN_LINK_DOLLARS = 25;
+
+/**
+ * The smallest amount, in USD/month, that puts a sponsor into the graphic in the
+ * READMEs of the core repositories and on the GitHub organization page: the
+ * Sustainer tier. The website graphic shows everyone.
+ */
+export const README_MIN_DOLLARS = 100;
+
+/**
+ * The `rel` of every link to a sponsor. Sponsor links are paid links, and
+ * search engines expect those to be marked as such.
+ */
+export const SPONSOR_LINK_REL = 'sponsored';
 
 /**
  * Whether a sponsorship is live and reaches {@link MIN_SPONSOR_DOLLARS}.
@@ -108,26 +130,35 @@ export function isNameable(s: RawSponsorship): boolean {
  */
 const PLACEHOLDER_PROFILE = /^(?:guest|incognito)-[0-9a-f]+$/i;
 
-/**
- * Whether a handle is one of those throwaway Open Collective slugs.
- *
- * Exported because the graphic needs the same judgement: `sponsor.config.ts`
- * strips the link before rendering, so the SVG does not send README readers to
- * a blank page either.
- */
+/** Whether a handle is one of those throwaway Open Collective slugs. */
 export function isPlaceholderProfile(login?: string): boolean {
 	return !!login && PLACEHOLDER_PROFILE.test(login);
 }
 
-/** Adapt a provider sponsorship into the minimal shape the name lists need. */
+/**
+ * Whether a sponsor gets a link: from {@link MIN_LINK_DOLLARS} a month, and
+ * never to a throwaway Open Collective profile.
+ *
+ * Exported because the graphic needs the same judgement: `sponsor.config.ts`
+ * strips the links of everyone else before rendering.
+ */
+export function isLinkable(s: RawSponsorship): boolean {
+	return s.monthlyDollars >= MIN_LINK_DOLLARS && !isPlaceholderProfile(s.sponsor.login);
+}
+
+/**
+ * Adapt a provider sponsorship into the minimal shape the name lists need.
+ *
+ * The link prefers the sponsor's website over their profile page, as
+ * SponsorKit's graphic does, so the list and the graphic agree.
+ */
 export function toSponsorEntry(s: RawSponsorship): SponsorEntry {
 	const { login, name, websiteUrl, linkUrl } = s.sponsor;
-	const placeholder = isPlaceholderProfile(login);
 	return {
 		name: name || login || '',
-		link: placeholder
-			? ''
-			: linkUrl || websiteUrl || (login ? `https://github.com/${login}` : ''),
+		link: isLinkable(s)
+			? websiteUrl || linkUrl || (login ? `https://github.com/${login}` : '')
+			: '',
 		monthlyDollars: s.monthlyDollars,
 		// SponsorKit reports one-time gifts in `monthlyDollars` too, so the income
 		// summary needs this flag to avoid counting them as recurring.
@@ -398,9 +429,29 @@ export function renderFundingGoal(income: Pick<SponsorIncome, 'recurringMonthlyD
 </figure>`;
 }
 
-/** Render sponsors as one comma-separated run of linked names. */
+/** Escape text for HTML content and double-quoted attributes. */
+function escapeHtml(value: string): string {
+	return value
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;');
+}
+
+/**
+ * Render sponsors as one comma-separated run of linked names.
+ *
+ * Links are HTML rather than Markdown, because Markdown links cannot carry the
+ * {@link SPONSOR_LINK_REL} that marks them as paid.
+ */
 export function renderSponsorLinks(sponsors: SponsorEntry[]): string {
-	return sponsors.map((s) => (s.link ? `[${s.name}](${s.link})` : s.name)).join(', ');
+	return sponsors
+		.map((s) =>
+			s.link
+				? `<a href="${escapeHtml(s.link)}" rel="${SPONSOR_LINK_REL}">${escapeHtml(s.name)}</a>`
+				: escapeHtml(s.name),
+		)
+		.join(', ');
 }
 
 /**
@@ -522,29 +573,5 @@ export function renderDonatePage(): string {
 ${DONATE_BUTTONS}
 
 <p>Thank you! You can see who already supports us on the <a href="/sponsors/">sponsors page</a>.</p>
-`;
-}
-
-/**
- * Build the plain sponsors name list (served verbatim as
- * `/sponsors/sponsors.txt`). Content is Markdown; the `.txt` extension just
- * keeps the CMS from rendering it to HTML.
- */
-export function renderSponsorsListFile(sponsors: SponsorEntry[], tiers = SPONSOR_TIERS): string {
-	const sections = renderTierLines(sponsors, tiers);
-	return `# Sponsors
-
-VersaTiles is free and open source. These wonderful people and organizations help
-keep it maintained — **thank you!** 💚
-
-Sponsor us on [GitHub](https://github.com/sponsors/versatiles-org) or
-[Open Collective](https://opencollective.com/versatiles); every $5/month adds your
-name to this list.
-
-${sections}
-
----
-
-${GENERATED_NOTICE}
 `;
 }

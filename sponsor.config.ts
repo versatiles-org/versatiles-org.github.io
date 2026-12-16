@@ -1,7 +1,7 @@
 /**
  * SponsorKit configuration for VersaTiles — the single source of truth for
- * sponsor assets. Every consumer (this website, the org READMEs, the sponsors
- * list) reads from the files generated here.
+ * sponsor assets. Every consumer (this website, the core repositories' READMEs,
+ * the GitHub organization page) reads from the files generated here.
  *
  * Providers:
  *   - GitHub Sponsors  → https://github.com/sponsors/versatiles-org
@@ -11,16 +11,21 @@
  * runs SponsorKit before `npm run build` so the assets are baked into the
  * GitHub Pages artifact (see `.github/workflows/gh-release.yml`). Outputs, all
  * served under https://versatiles.org/sponsors/:
- *   - docs/sponsors/sponsors.svg   → embedded on the website (crisp, scalable)
- *   - docs/sponsors/sponsors.png   → for READMEs; GitHub's camo image proxy
- *                                     renders PNG reliably, inline SVG often not
+ *   - docs/sponsors/sponsors.svg   → every sponsor; inlined on /sponsors/ and
+ *                                     embedded as an image on the start page
+ *   - docs/sponsors/sponsors.png   → the same as PNG
+ *   - docs/sponsors/sponsors-readme.png → only sponsors from README_MIN_DOLLARS
+ *                                     a month, for the core repositories' READMEs
+ *                                     and the GitHub organization page. PNG
+ *                                     because GitHub's camo image proxy renders
+ *                                     it reliably, inline SVG often not. The
+ *                                     matching .svg is written too.
  *   - docs/sponsors/sponsors.json  → machine-readable list for other consumers
  *   - docs/sponsors/index.md       → the /sponsors/ page (rendered by the CMS)
- *   - docs/sponsors/sponsors.txt   → plain name list (fulfils the "$5 → your
- *                                     name joins the SPONSORS list" promise).
- *                                     Uses `.txt`, not `.md`, so the CMS serves
- *                                     it verbatim instead of rendering it to HTML.
  *   - docs/sponsors/income.json    → recurring vs one-time totals, gross
+ *
+ * Links — only sponsors from MIN_LINK_DOLLARS a month are linked, in the
+ * graphics and in the name list alike (see `isLinkable` in render.ts).
  *
  * Tiers — higher tier ⇒ larger logo ⇒ more prominent placement:
  *   Supporter  $5    (entry / catch-all base tier)
@@ -55,14 +60,14 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { defineConfig, tierPresets } from 'sponsorkit';
-import type { Sponsorship, Tier } from 'sponsorkit';
+import { defineConfig, partitionTiers, tierPresets } from 'sponsorkit';
+import type { SponsorkitConfig, Sponsorship, SvgComposer, Tier } from 'sponsorkit';
 import {
+	isLinkable,
 	isNameable,
-	isPlaceholderProfile,
 	meetsMinimum,
 	ONE_TIME_TITLE,
-	renderSponsorsListFile,
+	README_MIN_DOLLARS,
 	renderSponsorsPage,
 	SPONSOR_TIERS,
 	summarizeIncome,
@@ -151,6 +156,44 @@ const tiers: Tier[] = [
 	},
 ];
 
+/**
+ * Draws the README graphic: SponsorKit's own tier layout, plus an invitation
+ * when nobody reaches README_MIN_DOLLARS. Without it the image would be an
+ * empty strip under the "Sponsors" heading of five READMEs.
+ *
+ * SponsorKit does not export its tier composer, so the loop below repeats it:
+ * the same spans, titles and grids as `tiersComposer` in SponsorKit's
+ * `renders/tiers.ts`.
+ */
+async function composeReadmeGraphic(
+	composer: SvgComposer,
+	sponsors: Sponsorship[],
+	config: SponsorkitConfig,
+): Promise<void> {
+	composer.addSpan(config.padding?.top ?? 20);
+	if (sponsors.length === 0) {
+		composer
+			.addSpan(20)
+			.addTitle('Become a sponsor')
+			.addSpan(5)
+			.addText('versatiles.org/sponsors')
+			.addSpan(10);
+	} else {
+		for (const { tier, sponsors: group } of partitionTiers(
+			sponsors,
+			config.tiers ?? [],
+			config.includePastSponsors,
+		)) {
+			if (!group.length || !tier.preset?.avatar.size) continue;
+			composer.addSpan(tier.padding?.top ?? 20);
+			if (tier.title) composer.addTitle(tier.title).addSpan(5);
+			await composer.addSponsorGrid(group, tier.preset);
+			composer.addSpan(tier.padding?.bottom ?? 10);
+		}
+	}
+	composer.addSpan(config.padding?.bottom ?? 20);
+}
+
 export default defineConfig({
 	// --- Providers (tokens/keys are read from the environment) ---
 	github: {
@@ -181,10 +224,22 @@ export default defineConfig({
 	// --- Output ---
 	// Written under `docs/` so the build publishes them to versatiles.org/sponsors/.
 	outputDir: 'docs/sponsors',
-	name: 'sponsors',
 	// No 'json': `onSponsorsReady` writes sponsors.json itself, from amounts the
 	// providers actually reported rather than the render-only sentinel below.
 	formats: ['svg', 'png'],
+
+	// Two graphics from the same data. Each render inherits every option below
+	// (tiers, width, onBeforeRenderer, CSS) and overrides only what it lists.
+	renders: [
+		{ name: 'sponsors' },
+		{
+			name: 'sponsors-readme',
+			// Runs after onBeforeRenderer, so one-time gifts carry the -1 sentinel
+			// by now and stay out of the README graphic.
+			filter: (s) => s.monthlyDollars >= README_MIN_DOLLARS,
+			customComposer: composeReadmeGraphic,
+		},
+	],
 
 	// --- Rendering ---
 	renderer: 'tiers',
@@ -202,16 +257,14 @@ export default defineConfig({
 	 */
 	onBeforeRenderer: (sponsors: Sponsorship[]) =>
 		sponsors.map((s) => {
-			const next = s.isOneTime ? { ...s, monthlyDollars: ONE_TIME_DOLLARS } : s;
-			// Drop the link on Open Collective's throwaway guest slugs. SponsorKit
-			// omits the `href` entirely when neither URL is set, so the avatar stops
-			// being a link to an empty profile page — in the READMEs as well as on
-			// the website, where inlining made these links clickable.
-			if (!isPlaceholderProfile(next.sponsor.login)) return next;
-			return {
-				...next,
-				sponsor: { ...next.sponsor, websiteUrl: undefined, linkUrl: undefined },
-			};
+			// Drop the link of everyone below MIN_LINK_DOLLARS a month and of Open
+			// Collective's throwaway guest slugs. SponsorKit omits the `href`
+			// entirely when neither URL is set, so the avatar is no link at all.
+			// Decided on the real amount, before the one-time sentinel replaces it.
+			const linked = isLinkable(s)
+				? s
+				: { ...s, sponsor: { ...s.sponsor, websiteUrl: undefined, linkUrl: undefined } };
+			return linked.isOneTime ? { ...linked, monthlyDollars: ONE_TIME_DOLLARS } : linked;
 		}),
 
 	// SponsorKit's default stylesheet, with names dropped to 12px so a
@@ -258,12 +311,6 @@ text {
 		writeFileSync(
 			resolve(process.cwd(), 'docs/sponsors/index.md'),
 			renderSponsorsPage(entries, SPONSOR_TIERS, income),
-		);
-		// `.txt` so the CMS copies it verbatim; a `.md` here would be rendered to
-		// HTML (and would need YAML front matter to build at all).
-		writeFileSync(
-			resolve(process.cwd(), 'docs/sponsors/sponsors.txt'),
-			renderSponsorsListFile(entries),
 		);
 
 		// Written here rather than via `formats`, so it records the real amounts

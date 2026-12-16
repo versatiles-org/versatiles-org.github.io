@@ -41,10 +41,15 @@ describe('inlineSponsorSvg', () => {
 		expect(inlineSponsorSvg(SVG, 'Our backers')).toContain('aria-label="Our backers"');
 	});
 
-	it('gives each sponsor link an accessible name and rel=noopener', () => {
+	it('gives each sponsor link an accessible name and marks it as sponsored', () => {
 		const out = inlineSponsorSvg(SVG);
-		expect(out).toContain('<a rel="noopener" aria-label="Gallenkamp" href=');
+		expect(out).toContain('<a rel="sponsored noopener" aria-label="Gallenkamp" href=');
 		expect(out).toContain('target="_blank"');
+	});
+
+	it('adds noopener only to links that open a new tab', () => {
+		const svg = '<svg viewBox="0 0 1 1"><a aria-label="Set" href="#"></a></svg>';
+		expect(inlineSponsorSvg(svg)).toContain('<a rel="sponsored" aria-label="Set" href="#">');
 	});
 
 	it('drops the link id, which would otherwise join the page id namespace', () => {
@@ -90,11 +95,13 @@ describe('inlineSponsorSvg', () => {
 		expect(inlineSponsorSvg(once)).toBe(once);
 	});
 
-	it('does not touch a link that already carries rel and aria-label', () => {
+	it('keeps an existing rel and aria-label, adding only what is missing', () => {
 		const svg =
 			'<svg viewBox="0 0 1 1"><a rel="me" aria-label="Set" href="#" target="_blank">' +
 			'</a></svg>';
-		expect(inlineSponsorSvg(svg)).toContain('<a rel="me" aria-label="Set" href="#"');
+		expect(inlineSponsorSvg(svg)).toContain(
+			'<a rel="me sponsored noopener" aria-label="Set" href="#"',
+		);
 	});
 
 	it('handles an empty sponsor list without producing broken markup', () => {
