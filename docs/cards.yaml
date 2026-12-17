@@ -31,6 +31,11 @@ sections:
         url: "https://tiles.versatiles.org/#map=13.86/46.67217/9.54747/-62.6/60&style=satellite&config=eyJ0ZXJyYWluIjp0cnVlfQ"
         image: assets/cards/terrain.webp
 
+      - title: "Global land cover"
+        hook: "Forests, farmland and cities worldwide as vector tiles, from ESA and OpenStreetMap data."
+        url: https://github.com/versatiles-org/landcover-vectors
+        image: assets/cards/landcover.webp
+
       - title: "Address search"
         hook: "Free worldwide geocoder for OpenStreetMap addresses and places, ready for MapLibre."
         url: https://docs.versatiles.org/guides/use_geocode_versatiles_org
@@ -129,7 +134,7 @@ sections:
         image: assets/cards/svelte.webp
 
       - title: "SVG renderer"
-        hook: "Render print-quality SVG maps from a style + bbox."
+        hook: "Render print-quality maps as SVG or PNG, without a browser."
         url: https://versatiles.org/versatiles-svg-renderer/demo/index.html
         repo: https://github.com/versatiles-org/versatiles-svg-renderer
         image: assets/cards/svg-renderer.webp
@@ -170,6 +175,11 @@ sections:
         hook: "Open specification for the `.versatiles` tile container format."
         url: https://github.com/versatiles-org/versatiles-spec
         image: assets/cards/spec.webp
+
+      - title: "Service status"
+        hook: "Live checks of our map tiles, downloads, geocoder and websites."
+        url: https://status.versatiles.org/
+        image: assets/cards/status.webp
 
       - title: "GitHub org"
         hook: "All repos, issues, discussions."
