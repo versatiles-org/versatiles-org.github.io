@@ -15,6 +15,11 @@
 sections:
   - title: "Live demos & tools"
     cards:
+      - title: "VersaTiles Studio"
+        hook: "Free desktop app to inspect map tiles, design styles and create new tile sets. For macOS, Windows and Linux."
+        url: https://github.com/versatiles-org/versatiles-studio
+        image: assets/cards/studio.webp
+
       - title: "Tile server & style picker"
         hook: "Use our public tile server and build your own map styles."
         url: https://tiles.versatiles.org/
