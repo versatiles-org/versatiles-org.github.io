@@ -54,7 +54,8 @@ many months as it covers; see [how we thank sponsors](/sponsors/#tiers).
   tilesets overview lists for other tilesets. My styles already do this.
 - Respect `429` answers and their `Retry-After` header.
 - Tell me if you use the servers from an app or a server rather than
-  from a website, as I can't see who you are otherwise.
+  from a website, as I can't see who you are otherwise. This is just for
+  my information: you don't need my permission or a reply.
 
 ## Please don't
 
