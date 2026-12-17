@@ -15,11 +15,6 @@
 sections:
   - title: "Live demos & tools"
     cards:
-      - title: "VersaTiles Studio"
-        hook: "Free desktop app to inspect map tiles, design styles and create new tile sets. For macOS, Windows and Linux."
-        url: https://github.com/versatiles-org/versatiles-studio
-        image: assets/cards/studio.webp
-
       - title: "Tile server & style picker"
         hook: "Use our public tile server and build your own map styles."
         url: https://tiles.versatiles.org/
@@ -35,6 +30,11 @@ sections:
         hook: "Global elevation data with hillshading and 3D terrain."
         url: "https://tiles.versatiles.org/#map=13.86/46.67217/9.54747/-62.6/60&style=satellite&config=eyJ0ZXJyYWluIjp0cnVlfQ"
         image: assets/cards/terrain.webp
+
+      - title: "VersaTiles Studio"
+        hook: "Free desktop app to inspect map tiles, design styles and create new tile sets. For macOS, Windows and Linux."
+        url: https://github.com/versatiles-org/versatiles-studio
+        image: assets/cards/studio.webp
 
       - title: "Global land cover"
         hook: "Forests, farmland and cities worldwide as vector tiles, from ESA and OpenStreetMap data."
