@@ -155,8 +155,7 @@ sections:
     cards:
       - title: "SDF glyph generator"
         hook: "Rust tool that produces high-precision SDF glyph PBFs from TTF/OTF fonts."
-        url: https://versatiles.org/versatiles-glyphs-rs/
-        repo: https://github.com/versatiles-org/versatiles-glyphs-rs
+        url: https://github.com/versatiles-org/versatiles-glyphs-rs
         image: assets/cards/glyphs.webp
 
       - title: "Pre-built fonts"
