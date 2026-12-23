@@ -49,6 +49,38 @@ const elevationData: SourceEntry[] = [
 		source: { name: 'Mapterhorn', url: 'https://mapterhorn.com/' },
 		license: { name: 'Various open licenses', url: 'https://mapterhorn.com/attribution/' },
 	},
+	{
+		coverage: 'Global',
+		source: { name: 'Mapzen Terrain Tiles', url: 'https://github.com/tilezen/joerd' },
+		license: {
+			name: 'Various open licenses',
+			url: 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+		},
+	},
+];
+
+const bathymetryData: SourceEntry[] = [
+	{
+		coverage: 'Global',
+		source: {
+			name: 'GEBCO 2021 Grid',
+			url: 'https://www.gebco.net/data_and_products/historical_data_sets/#gebco_2021',
+		},
+		license: {
+			name: 'Public Domain',
+			url: 'https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2021/GEBCO_Grid_terms_of_use.pdf',
+		},
+	},
+	{
+		// The polygons we use are the ones clipped with Natural Earth. OpenDEM asks for credit
+		// but names no license for them; its ODbL applies only to the ones clipped with OSM.
+		coverage: 'Global',
+		source: { name: 'OpenDEM', url: 'https://opendem.info/' },
+		license: {
+			name: 'Derived from public domain data, attribution requested',
+			url: 'https://opendem.info/download_bathymetry.html',
+		},
+	},
 ];
 
 const otherData: SourceEntry[] = [
@@ -146,6 +178,8 @@ ${renderTable(vectorData)}
 ${renderTable(satelliteData)}
 <h2>Elevation Data</h2>
 ${renderTable(elevationData)}
+<h2>Bathymetry Data</h2>
+${renderTable(bathymetryData)}
 <h2>Orthophotos</h2>
 <p>More about the status of our orthophoto coverage: <a href="https://versatiles.org/orthophotos/">versatiles.org/orthophotos/</a></p>
 ${renderTable(await fetchOrthophotos())}
