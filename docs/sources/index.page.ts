@@ -47,7 +47,7 @@ const elevationData: SourceEntry[] = [
 	{
 		coverage: 'Global',
 		source: { name: 'Mapterhorn', url: 'https://mapterhorn.com/' },
-		license: { name: 'CC-BY 4.0', url: 'https://mapterhorn.com/attribution/' },
+		license: { name: 'Various open licenses', url: 'https://mapterhorn.com/attribution/' },
 	},
 ];
 
