@@ -61,7 +61,7 @@ sections:
 
       - title: "Map editor"
         hook: "Drop pins, draw shapes, share editable maps in the browser."
-        url: https://versatiles.org/versatiles-map-editor/
+        url: https://tiles.versatiles.org/editor/
         repo: https://github.com/versatiles-org/versatiles-map-editor
         image: assets/cards/map-editor.webp
 
