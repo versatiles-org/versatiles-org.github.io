@@ -35,6 +35,11 @@ case "${1:-}" in
 		# npm answers every script with 403. The same status from other sites mostly means
 		# "no robots" too, and 429 "too many requests": neither says that a link is broken.
 		args+=(--exclude '^https://www\.npmjs\.com/' --accept '200..=299,403,429')
+		# Works in browsers, but its server leaves out an intermediate certificate.
+		args+=(--exclude '^https://s2gm\.land\.copernicus\.eu/')
+		# Down, like the map server next to it: remove this when that is back, see
+		# https://github.com/versatiles-org/orthophotos/issues/91
+		args+=(--exclude '^https://geoportal\.co\.me/')
 		;;
 	*)
 		echo "Usage: $0 internal|external" >&2
