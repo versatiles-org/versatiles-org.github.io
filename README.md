@@ -25,4 +25,9 @@ Node's type stripping, with no build step.
 - `npm test`: Runs the test suite.
 - `npm run test:browsers`: Builds the site and compares the menu in Chromium, Firefox and WebKit.
   Run `npx playwright install chromium firefox webkit` once first.
+- `npm run check:links`: Checks the links and anchors within the built site. CI doesn't deploy a
+  site with a broken one. Needs `npm run build` and [lychee](https://lychee.cli.rs)
+  (`brew install lychee`).
+- `npm run check:links:external`: Checks the links to other sites. CI does this daily and only
+  warns, in the summary of the run.
 - `npm run check`: Formats, lints, typechecks and tests - everything CI runs.

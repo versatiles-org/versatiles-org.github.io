@@ -11,6 +11,8 @@
 	"scripts": {
 		"build": "node src/build.ts",
 		"check": "npm run lint && npm run typecheck && npm run test",
+		"check:links": "scripts/check-links.sh internal",
+		"check:links:external": "scripts/check-links.sh external",
 		"coverage": "vitest run --coverage",
 		"dev": "vite",
 		"format": "biome check --write",

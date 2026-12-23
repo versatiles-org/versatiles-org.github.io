@@ -100,6 +100,14 @@ jobs:
          - name: Build
            run: npm run build
 
+         - name: Install link checker
+           run: scripts/install-lychee.sh
+
+         # Only links and anchors within this site: a broken one is our mistake and must
+         # not deploy. Links to other sites are checked by the job `external-links`.
+         - name: Check internal links
+           run: npm run check:links
+
          # Compares the built menu across Chromium, Firefox and WebKit. Before the
          # upload on purpose: a layout broken in one browser should not deploy.
          - name: Cross-browser tests
@@ -130,6 +138,46 @@ jobs:
          - name: Deploy to GitHub Pages
            id: deployment
            uses: actions/deploy-pages@v5
+
+   # Links to other sites break without a change here, so they are checked daily. Broken
+   # ones only give a warning, and only after the deploy: another site that is down must
+   # not keep this one from being updated.
+   external-links:
+      name: Check external links
+      needs: gh-release
+      if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      runs-on: ubuntu-latest
+      timeout-minutes: 10
+      steps:
+         - name: Checkout
+           uses: actions/checkout@v7
+
+         - name: Download the deployed site
+           uses: actions/download-artifact@v8
+           with:
+              name: github-pages
+
+         - name: Unpack the site
+           run: mkdir dist && tar -xf artifact.tar -C dist
+
+         - name: Install link checker
+           run: scripts/install-lychee.sh
+
+         # lychee exits with 2 for broken links; anything else is a problem of the check itself.
+         - name: Check external links
+           env:
+              # Without it, GitHub limits the requests to github.com
+              GITHUB_TOKEN: ${{ github.token }}
+           run: |
+              code=0
+              scripts/check-links.sh external > links.txt || code=$?
+              cat links.txt
+              { echo '```'; cat links.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+              if [ "$code" -eq 2 ]; then
+                 echo '::warning title=Broken external links::See the summary of this run'
+              else
+                 exit "$code"
+              fi
 
    update-tools-sites:
       needs: gh-release
