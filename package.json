@@ -22,7 +22,7 @@
 		"test:watch": "vitest",
 		"test": "vitest run",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p tests/browsers",
-		"upgrade": "npx npm-check-updates -u --peer && npm i && biome migrate --write && npm audit fix"
+		"upgrade": "vrt deps-upgrade && biome migrate --write"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",
@@ -31,6 +31,7 @@
 		"@types/less": "^3.0.8",
 		"@types/node": "^26.6.12",
 		"@types/prismjs": "^1.26.6",
+		"@versatiles/release-tool": "^3.0.0",
 		"@vitest/coverage-v8": "^5.1.2",
 		"cheerio_cms": "^2.0.0",
 		"clean-css": "^5.3.3",
