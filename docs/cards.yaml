@@ -19,7 +19,7 @@ sections:
     preview: "map editor, Studio, geocoder …"
     cards:
       - title: "Tile server & style picker"
-        hook: "Use our public tile server and build your own map styles."
+        hook: "Try our demo server and build your own map styles."
         url: https://tiles.versatiles.org/
         image: assets/cards/tile-server.webp
 

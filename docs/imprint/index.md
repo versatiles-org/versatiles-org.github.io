@@ -19,5 +19,5 @@ Email: [mail@versatiles.org](mailto:mail@versatiles.org)
 
 Responsible for the content under § 18 (2) MStV: Michael Kreil, address as above.
 
-See also the [terms of use](/terms/) of the public servers and the
+See also the [terms of use](/terms/) of the demo servers and the
 [privacy policy](/privacy/).

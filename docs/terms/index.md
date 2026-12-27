@@ -1,6 +1,6 @@
 ---
 title: VersaTiles - Terms of use
-description: Terms of use for the public servers tiles.versatiles.org and geocode.versatiles.org.
+description: Terms of use for the demo servers tiles.versatiles.org and geocode.versatiles.org.
 menuEntry: Terms
 ---
 

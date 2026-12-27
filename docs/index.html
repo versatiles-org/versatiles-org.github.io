@@ -21,9 +21,9 @@ layout: home
 </div>
 
 <hero>
-	<span>Free maps for your website, app or newsroom.</span>
+	<span>Open-source maps for your website, app or newsroom.</span>
 	<span>No API keys, no usage fees, no tracking.</span>
-	<span>Use our server or run your own.</span>
+	<span>Try our demo server, then run your own.</span>
 </hero>
 
 <h2>Try it out</h2>
@@ -220,19 +220,24 @@ layout: home
 <div id="tile-clock" class="folds tile-clock" hidden>
 <details class="fold">
 	<summary>
-		<h2>Our demo server alone saves money</h2>
-		<span class="fold__preview">at least <strong data-clock="cheapest"></strong> and counting</span>
+		<h2>What our demo server would cost elsewhere</h2>
+		<span class="fold__preview"><strong data-clock="cheapest"></strong> so far, even at the cheapest commercial provider</span>
 	</summary>
 	<div class="fold__body">
+	<p>
+		Web maps are made of small pieces called tiles, and commercial providers charge for them. We run
+		tiles.versatiles.org to demonstrate VersaTiles. This is what the tiles it has delivered would have cost
+		at those providers.
+	</p>
 	<div class="tile-clock__columns">
 		<div>
-			<h3>Tiles loaded</h3>
+			<h3>Tiles delivered</h3>
 			<p class="tile-clock__tiles" data-clock="tiles"></p>
 			<p>since <span data-clock="since"></span></p>
 			<p><span data-clock="last-30-days"></span> in the last 30 days</p>
 		</div>
 		<div>
-			<h3>Costs saved</h3>
+			<h3>Price elsewhere</h3>
 			<table class="tile-clock__costs">
 				<thead>
 					<tr><th scope="col">Provider</th><th scope="col">30 days</th><th scope="col">Total</th></tr>
@@ -242,8 +247,8 @@ layout: home
 		</div>
 	</div>
 	<p class="tile-clock__note">
-		Map, satellite and elevation tiles at public list prices of <span data-clock="prices-checked"></span>,
-		as if we were one customer. <span data-clock="no-elevation"></span>
+		Estimated from the public list prices of <span data-clock="prices-checked"></span>, as if all tiles were
+		billed to one customer. Small websites might pay less or nothing. <span data-clock="no-elevation"></span>
 	</p>
 	</div>
 </details>

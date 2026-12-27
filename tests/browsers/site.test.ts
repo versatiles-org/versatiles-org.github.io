@@ -1019,7 +1019,7 @@ describe.each(ENGINE_NAMES)('the tile clock in %s', (engine) => {
 
 			// The folded line shows the lowest of them, in whole dollars.
 			const preview = await clock.locator('.fold__preview').innerText();
-			expect(preview).toMatch(/^at least \$[\d,]+ and counting$/);
+			expect(preview).toMatch(/^\$[\d,]+ so far, even at the cheapest commercial provider$/);
 			const lowest = Number(preview.replace(/\D/g, ''));
 			expect(Math.abs(lowest - Math.min(...totals))).toBeLessThan(5);
 		});
