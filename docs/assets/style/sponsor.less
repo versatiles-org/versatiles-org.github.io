@@ -73,6 +73,107 @@ main .funding-goal {
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 	gap: 0.75rem;
 	margin: 2rem 0 4rem;
+
+	&:has(+ .sponsor-tier) {
+		margin-bottom: 1.5rem;
+	}
+}
+
+/* The sponsors on the front page, larger the higher the tier. */
+main .sponsor-tier {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.6rem;
+	margin: 0.6rem 0;
+}
+
+main .sponsor {
+	display: flex;
+	flex: 1 1 11rem;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+	box-sizing: border-box;
+	padding: 0.6rem;
+	border-radius: 8px;
+	background: #26262b;
+	color: #fff;
+	font-size: 0.95rem;
+	font-weight: 600;
+	text-decoration: none;
+
+	img {
+		flex: none;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		background: #1b1b1f;
+	}
+
+	span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+main a.sponsor:hover {
+	background: #2e2e34;
+}
+
+main .sponsor-tier--partner .sponsor {
+	flex-basis: 100%;
+	justify-content: center;
+	font-size: 1.2rem;
+
+	img {
+		width: 72px;
+		height: 72px;
+	}
+}
+
+main .sponsor-tier--backer .sponsor {
+	padding: 0.45rem 0.7rem;
+	color: #ddd;
+	font-size: 0.9rem;
+	font-weight: 400;
+
+	@media (max-width: 40rem) {
+		flex-basis: 8rem;
+	}
+
+	img {
+		width: 34px;
+		height: 34px;
+	}
+}
+
+main .sponsor-tier--supporter {
+	gap: 0.4rem 1.1rem;
+	margin-top: 1rem;
+
+	.sponsor {
+		flex: 0 1 auto;
+		gap: 0.4rem;
+		padding: 0;
+		background: none;
+		color: #aaa;
+		font-size: 0.8rem;
+		font-weight: 400;
+	}
+
+	img {
+		width: 22px;
+		height: 22px;
+	}
+}
+
+main p.sponsor-thanks {
+	margin: 1.25rem 0 1.5rem;
+	color: #aaa;
+	font-size: 0.9rem;
+	text-align: center;
 }
 
 /* Centered, responsive wrapper for the inlined sponsors.svg — no background or

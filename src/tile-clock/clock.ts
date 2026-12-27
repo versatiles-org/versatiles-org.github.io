@@ -74,9 +74,12 @@ async function start(section: HTMLElement): Promise<void> {
 		const months = estimateMonths(stats, Date.now());
 		const tiles = Object.values(months).reduce((sum, month) => sum + sumTiles(month), 0);
 		fill('tiles', integer.format(Math.floor(tiles)));
-		for (const { provider, total } of rows) {
-			total.textContent = cents.format(totalCost(provider, months));
-		}
+		const totals = rows.map(({ provider, total }) => {
+			const cost = totalCost(provider, months);
+			total.textContent = cents.format(cost);
+			return cost;
+		});
+		fill('cheapest', dollars.format(Math.floor(Math.min(...totals))));
 	};
 	tick();
 	section.hidden = false;

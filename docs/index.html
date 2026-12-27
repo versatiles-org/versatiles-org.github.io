@@ -2,6 +2,7 @@
 title: VersaTiles
 description: A completely FLOSS map stack
 menuEntry: Overview
+layout: home
 ---
 
 <div id="logoblock">
@@ -19,13 +20,8 @@ menuEntry: Overview
 	</div>
 </div>
 
-<hero>VersaTiles is a completely <a href="https://en.wikipedia.org/wiki/Free_and_open-source_software">FLOSS</a> stack
-	for generating, distributing, and using map tiles based on OpenStreetMap data, free of any commercial interests.
-</hero>
-
-<p>VersaTiles is a free and open alternative to commercial map services like Google Maps or Mapbox. It is designed for
-	newsrooms, NGOs, developers, and public institutions who need reliable maps without vendor lock-in. VersaTiles is
-	fully self-hostable, requires no API keys, charges no usage fees, and does not track your users.</p>
+<hero>Free maps for your website, app or newsroom, based on OpenStreetMap. No API keys, no usage fees, no tracking.
+	Use our server or run your own.</hero>
 
 <h2>Try it out</h2>
 
@@ -59,7 +55,7 @@ menuEntry: Overview
 	#map-styles {
 		position: relative;
 		display: grid;
-		grid-template-columns: 1fr 1fr 1fr;
+		grid-template-columns: repeat(4, 1fr);
 		background: rgba(15, 15, 18, 0.75);
 		border-radius: 6px;
 		padding: 3px;
@@ -71,7 +67,7 @@ menuEntry: Overview
 	#map-styles-track {
 		position: absolute;
 		inset: 3px;
-		width: calc((100% - 6px) / 3);
+		width: calc((100% - 6px) / 4);
 		border-radius: 4px;
 		background: #c9850a;
 		transform: translateX(calc(var(--pos, 0) * 100%));
@@ -96,6 +92,14 @@ menuEntry: Overview
 		font-family: inherit;
 	}
 
+	/* Four styles have to fit next to each other on a phone */
+	@media (max-width: 30rem) {
+		.map-style-btn {
+			padding: 4px 8px;
+			font-size: 12px;
+		}
+	}
+
 	.map-style-btn:hover {
 		color: rgba(255, 255, 255, 0.85);
 	}
@@ -110,32 +114,39 @@ menuEntry: Overview
 	}
 </style>
 <div id="map-wrap">
-	<div id="map" role="img" aria-label="Interactive map of Berlin rendered with VersaTiles"></div>
+	<div id="map" role="img" aria-label="Interactive 3D map, rendered with VersaTiles"></div>
 	<div id="map-styles">
 		<div id="map-styles-track"></div>
 		<button type="button" class="map-style-btn active" data-style="colorful" aria-pressed="true">Colorful</button>
 		<button type="button" class="map-style-btn" data-style="gray-dark" aria-pressed="false">Gray</button>
 		<button type="button" class="map-style-btn" data-style="satellite" aria-pressed="false">Satellite</button>
+		<button type="button" class="map-style-btn" data-style="terrain" aria-pressed="false">3D Terrain</button>
 	</div>
 </div>
 <script>
 	const urls = { base: 'https://tiles.versatiles.org' };
 
-	// VersaTiles Style v6: every vector/raster style comes from osm({ theme }) or satellite(),
-	// and inlineSources() folds the TileJSONs in — the relative tile URLs they list would not
-	// resolve otherwise, and it also carries over the attribution.
+	// Every style comes from osm({ theme }) or satellite(), and inlineSources() folds the TileJSONs
+	// in: the relative tile URLs they list would not resolve otherwise, and it also carries over
+	// the attribution.
 	function buildStyle(name) {
-		const style = name === 'satellite'
-			? VersaTilesStyle.satellite({ urls })
-			: VersaTilesStyle.osm({ urls, theme: name, features: { landcover: true } });
+		let style;
+		if (name === 'satellite') style = VersaTilesStyle.satellite({ urls });
+		else if (name === 'terrain') style = VersaTilesStyle.satellite({ urls, features: { terrain: true } });
+		else style = VersaTilesStyle.osm({ urls, theme: name, features: { landcover: true, buildings: 'extruded' } });
 		return VersaTilesStyle.inlineSources(style);
 	}
+
+	// Buildings only appear from zoom 14 on, so the map starts close to the ground.
+	const berlin = { center: [13.4035, 52.5185], zoom: 15.2, bearing: -25, pitch: 55 };
+	// Berlin is flat, so the terrain is shown in the Alps.
+	const alps = { center: [9.54747, 46.67217], zoom: 12.8, bearing: -62.6, pitch: 60 };
 
 	(async () => {
 		const map = new maplibregl.Map({
 			container: 'map',
 			style: await buildStyle('colorful'),
-			bounds: [13.09, 52.33, 13.74, 52.68],
+			...berlin,
 			maxZoom: 18,
 			attributionControl: false,
 		});
@@ -153,23 +164,63 @@ menuEntry: Overview
 
 		const buttons = document.querySelectorAll('.map-style-btn');
 		const track = document.getElementById('map-styles');
+		let current = 'colorful';
+		let shown = 'colorful';
+		let lastView = berlin;
 
 		buttons.forEach((btn, i) => {
 			btn.addEventListener('click', async () => {
-				const prev = document.querySelector('.map-style-btn.active');
-				prev.classList.remove('active');
-				prev.setAttribute('aria-pressed', 'false');
-				btn.classList.add('active');
-				btn.setAttribute('aria-pressed', 'true');
+				const name = btn.dataset.style;
+				if (name === current) return;
+				current = name;
+				for (const button of buttons) {
+					button.classList.toggle('active', button === btn);
+					button.setAttribute('aria-pressed', String(button === btn));
+				}
 				track.style.setProperty('--pos', i);
-				map.setStyle(await buildStyle(btn.dataset.style));
+
+				const style = await buildStyle(name);
+				// Another style was picked while this one was loading.
+				if (name !== current || name === shown) return;
+				const wasTerrain = shown === 'terrain';
+				shown = name;
+				if (name === 'terrain') {
+					lastView = {
+						center: map.getCenter(),
+						zoom: map.getZoom(),
+						bearing: map.getBearing(),
+						pitch: map.getPitch(),
+					};
+				}
+				map.setStyle(style);
+				if (name === 'terrain') map.jumpTo(alps);
+				else if (wasTerrain) map.jumpTo(lastView);
 			});
 		});
 	})();
 </script>
 
-<section id="tile-clock" class="tile-clock" hidden>
-	<h2>Our demo server alone saves money</h2>
+<h2>What do you want to do?</h2>
+
+<div class="tasks">
+	<a href="https://versatiles.org/playground/"><strong>Add a map to my website</strong><span>Copy a working
+			example</span></a>
+	<a href="https://tiles.versatiles.org/editor/"><strong>Make a map without coding</strong><span>Draw it, then share or
+			embed it</span></a>
+	<a href="https://versatiles.org/tools/setup_server"><strong>Run my own map server</strong><span>Get the install
+			commands for your system</span></a>
+	<a href="https://versatiles.org/showcases/"><strong>See who uses it</strong><span>Examples from newsrooms and
+			others</span></a>
+</div>
+
+<!-- The foldable sections, styled in folds.less: the preview should say something even if nobody opens them. -->
+<div id="tile-clock" class="folds tile-clock" hidden>
+<details class="fold">
+	<summary>
+		<h2>Our demo server alone saves money</h2>
+		<span class="fold__preview">at least <strong data-clock="cheapest"></strong> and counting</span>
+	</summary>
+	<div class="fold__body">
 	<div class="tile-clock__columns">
 		<div>
 			<h3>Tiles loaded</h3>
@@ -191,18 +242,12 @@ menuEntry: Overview
 		Map, satellite and elevation tiles at public list prices of <span data-clock="prices-checked"></span>,
 		as if we were one customer. <span data-clock="no-elevation"></span>
 	</p>
-</section>
+	</div>
+</details>
+</div>
 <script type="module" src="/assets/tile-clock.js"></script>
 
 <h2>Sponsor us</h2>
-
-<p style="text-align:center; margin:2rem 0">
-	VersaTiles is free and self-hostable, but it runs on donations and is heavily underfunded.
-	If VersaTiles helps you, please help us. If your company uses VersaTiles instead of a commercial
-	map service, we ask you to give back <strong>20% of what you save</strong>. If commercial map
-	hosting would cost you $1,000 a month, that is $200 a month, and you still save $800. See the
-	<a href="/terms/">terms of use</a>.
-</p>
 
 <!-- funding-goal -->
 
@@ -235,48 +280,38 @@ menuEntry: Overview
 	</a>
 </div>
 
-<h2>Sponsors</h2>
+<!-- sponsor-wall -->
 
-<p style="text-align:center; margin:2rem 0">
-	A big thank-you to everyone helping keep VersaTiles going.
-	See <a href="/sponsors/#tiers">how we thank sponsors</a>.
+<p class="sponsor-thanks">Thank you for keeping VersaTiles going! <a href="/sponsors/#tiers">How we thank sponsors</a></p>
+
+<div class="folds">
+<details class="fold">
+	<summary><h3>Why we ask companies to give back</h3><span class="fold__preview">20% of what you save</span></summary>
+	<div class="fold__body">
+<p>
+	VersaTiles is free and self-hostable, but it runs on donations and is heavily underfunded.
+	If VersaTiles helps you, please help us. If your company uses VersaTiles instead of a commercial
+	map service, we ask you to give back <strong>20% of what you save</strong>. If commercial map
+	hosting would cost you $1,000 a month, that is $200 a month, and you still save $800. See the
+	<a href="/terms/">terms of use</a>.
 </p>
-
-<div class="sponsor-logos">
-	<a href="https://versatiles.org/sponsors/" rel="noopener">
-		<img src="https://versatiles.org/sponsors/sponsors.svg" alt="VersaTiles sponsors" loading="lazy">
-	</a>
-</div>
-
-<h2>How it works</h2>
-
-<div id="pipeline">
-	<div class="pipeline-step">
-		<strong>Generate</strong>
-		<span>Turn OpenStreetMap data and satellite imagery into optimized tiles — or <a
-				href="https://download.versatiles.org/">download ready-made ones</a>.</span>
 	</div>
-	<div class="pipeline-step">
-		<strong>Serve</strong>
-		<span>Deliver tiles to clients using a lightweight, high-performance tile server.</span>
-	</div>
-	<div class="pipeline-step">
-		<strong>Render</strong>
-		<span>Show beautiful maps on the web, Android, and iOS using <a href="https://maplibre.org/">MapLibre</a> with
-			professionally designed styles.</span>
-	</div>
-	<div class="pipeline-step">
-		<strong>Tools</strong>
-		<span>Customize styles, set up servers, explore map data, and edit maps — all with our interactive tools.</span>
-	</div>
+</details>
 </div>
 
 <h2>Explore VersaTiles</h2>
 
+<div class="folds">
 <!-- cards -->
+</div>
 
-<h2>Highlights</h2>
+<h2>What’s going on</h2>
 
+<div class="folds">
+<details class="fold">
+	<!-- The preview repeats the newest entry: change both. -->
+	<summary><h3>News</h3><span class="fold__preview">December 2026: VersaTiles Studio released</span></summary>
+	<div class="fold__body">
 <ul>
 	<li><strong>2026-12-15</strong> - We released <a
 			href="https://github.com/versatiles-org/versatiles-studio">VersaTiles Studio</a>, a free desktop app for macOS,
@@ -284,9 +319,6 @@ menuEntry: Overview
 	<li><strong>2026-09-01</strong> - Michael published an <a
 			href="https://versatiles.org/offener-brief-an-die-ard/">open
 			letter to the ARD</a> (in German) on who takes responsibility for open map infrastructure.</li>
-	<li><strong>2026-07-22</strong> - We're forming a <a href="https://versatiles.org/consortium/">VersaTiles
-			consortium</a> - looking for ten organizations to build Europe's first user-funded consortium for open map
-		infrastructure.</li>
 	<li><strong>2026-05-07</strong> - We published our <a href="https://versatiles.org/versatiles-map-animator/">map
 			animation tool</a> for composing camera animations on a VersaTiles map, right in the browser.</li>
 	<li><strong>2026-04-05</strong> - We released <a
@@ -312,9 +344,11 @@ menuEntry: Overview
 		online.</li>
 	<li><strong>2023-07-16</strong> - <a href="https://versatiles.org">versatiles.org</a> officially launched.</li>
 </ul>
-
-<h2>Roadmap</h2>
-
+	</div>
+</details>
+<details class="fold">
+	<summary><h3>Roadmap</h3><span class="fold__preview">in progress: contour lines</span></summary>
+	<div class="fold__body">
 <div id="roadmap">
 	<div class="roadmap-category roadmap-done">
 		<h3><span class="status-badge">Done</span></h3>
@@ -350,6 +384,12 @@ menuEntry: Overview
 					Studio</a>, an all-in-one app for map creation — <em>create and export custom maps without code</em></li>
 		</ul>
 	</div>
+	<div class="roadmap-category roadmap-progress">
+		<h3><span class="status-badge">In progress</span></h3>
+		<ul class="roadmap-items">
+			<li class="roadmap-item">Provide vector tiles with contour lines</li>
+		</ul>
+	</div>
 	<div class="roadmap-category roadmap-planned">
 		<h3><span class="status-badge">Planned</span></h3>
 		<ul class="roadmap-items">
@@ -362,9 +402,12 @@ menuEntry: Overview
 		<ul class="roadmap-items">
 			<li class="roadmap-item">Update and extend satellite imagery — <em>improve coverage and resolution
 					worldwide</em></li>
-			<li class="roadmap-item">Provide new vector tiles for hillshading and contour lines</li>
+			<li class="roadmap-item">Provide new vector tiles for hillshading</li>
 		</ul>
 	</div>
+</div>
+	</div>
+</details>
 </div>
 
 <h2>Funded by</h2>

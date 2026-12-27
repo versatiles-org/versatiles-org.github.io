@@ -24,6 +24,8 @@ interface Card {
  */
 interface Section {
 	title: string;
+	/** A few of the cards in words, shown while the section is folded. */
+	preview: string;
 	cards: Card[];
 }
 
@@ -48,7 +50,7 @@ interface RenderOptions {
  *
  * @param filePath - Absolute path to the YAML file
  * @param options - Render options (see {@link RenderOptions})
- * @returns HTML string containing one `<section>` per group
+ * @returns HTML string containing one foldable `<details>` per group
  * @throws {Error} If the file is missing, unparseable, or has invalid shape
  */
 export function renderCardsFromFile(filePath: string, options: RenderOptions = {}): string {
@@ -73,12 +75,13 @@ export function renderCardsFromFile(filePath: string, options: RenderOptions = {
 function renderSection(section: Section, options: RenderOptions): string {
 	const heading = renderInlineMarkdown(section.title);
 	const cards = section.cards.map((card) => renderCard(card, options)).join('\n');
-	return `<section class="cards-section">
-<h3>${heading}</h3>
-<div class="cards-grid">
+	const preview = `${section.cards.length}: ${renderInlineMarkdown(section.preview)}`;
+	return `<details class="fold">
+<summary><h3>${heading}</h3><span class="fold__preview">${preview}</span></summary>
+<div class="fold__body cards-grid">
 ${cards}
 </div>
-</section>`;
+</details>`;
 }
 
 function renderCard(card: Card, options: RenderOptions): string {
@@ -135,11 +138,14 @@ function validateSection(value: unknown, index: number, filePath: string): Secti
 	if (typeof obj.title !== 'string') {
 		throw new Error(`Section #${index} in "${filePath}" is missing a string "title"`);
 	}
+	if (typeof obj.preview !== 'string') {
+		throw new Error(`Section "${obj.title}" in "${filePath}" is missing a string "preview"`);
+	}
 	if (!Array.isArray(obj.cards)) {
 		throw new Error(`Section "${obj.title}" in "${filePath}" must have a "cards" array`);
 	}
 	const cards: Card[] = obj.cards.map((c, i) => validateCard(c, obj.title as string, i, filePath));
-	return { title: obj.title, cards };
+	return { title: obj.title, preview: obj.preview, cards };
 }
 
 function validateCard(value: unknown, sectionTitle: string, index: number, filePath: string): Card {

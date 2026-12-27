@@ -1,0 +1,37 @@
+/* "What do you want to do?" on the front page. */
+main .tasks {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.6rem;
+
+	@media (max-width: 40rem) {
+		grid-template-columns: 1fr;
+	}
+
+	a {
+		padding: 0.6rem 0.9rem;
+		border-radius: 8px;
+		background: #26262b;
+		line-height: 1.35;
+		text-decoration: none;
+
+		&:hover {
+			background: #2e2e34;
+		}
+	}
+
+	strong {
+		display: block;
+		color: #fff;
+	}
+
+	/* One line each, so keep them short. */
+	span {
+		display: block;
+		overflow: hidden;
+		color: #aaa;
+		font-size: 0.85rem;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}

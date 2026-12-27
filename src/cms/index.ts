@@ -9,7 +9,7 @@ import { processCardImages } from './cardImages.ts';
 import { buildDynamicPage } from './dynamic.ts';
 import { parseMarkdown } from './markdown.ts';
 import { inlineSponsorSvg } from '../sponsors/inlineSvg.ts';
-import { renderFundingGoal } from '../sponsors/render.ts';
+import { renderFundingGoal, renderSponsorWall } from '../sponsors/render.ts';
 import { Page } from 'cheerio_cms';
 import { config } from '../config.ts';
 
@@ -306,10 +306,16 @@ export default class CMS {
 			? renderFundingGoal(JSON.parse(readFileSync(incomePath, 'utf8')))
 			: '';
 
+		const listPath = resolve(srcPath, config.sponsorsListFile);
+		const sponsorWall = existsSync(listPath)
+			? renderSponsorWall(JSON.parse(readFileSync(listPath, 'utf8')))
+			: '';
+
 		const applyPlaceholders = (html: string) =>
 			html
 				.replaceAll('<!-- cards -->', cardsHtml)
 				.replaceAll('<!-- sponsors-svg -->', sponsorsSvg)
+				.replaceAll('<!-- sponsor-wall -->', sponsorWall)
 				.replaceAll('<!-- funding-goal -->', fundingGoal);
 
 		for (const entry of walkFiles(srcPath)) {

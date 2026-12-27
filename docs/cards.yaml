@@ -1,6 +1,8 @@
-# Discovery cards rendered into the front page below "How it works".
+# Discovery cards rendered into the front page below "Explore VersaTiles".
 # The build step (src/cms/cards.ts) reads this file and replaces
 # <!-- cards --> in docs/index.html with the rendered HTML.
+#
+# Every section is folded: its title and `preview`, a few of its cards in words, stay visible.
 #
 # Schema per card:
 #   title:    plain text card title
@@ -14,6 +16,7 @@
 
 sections:
   - title: "Live demos & tools"
+    preview: "map editor, Studio, geocoder …"
     cards:
       - title: "Tile server & style picker"
         hook: "Use our public tile server and build your own map styles."
@@ -89,6 +92,7 @@ sections:
         image: assets/cards/download.webp
 
   - title: "Servers & CLIs"
+    preview: "setup wizard, Docker, CLI …"
     cards:
       - title: "Server setup wizard"
         hook: "Answer a few questions, get a copy-pasteable install command."
@@ -119,6 +123,7 @@ sections:
         image: assets/cards/docker.webp
 
   - title: "Libraries"
+    preview: "styles, Svelte, SVG …"
     cards:
       - title: "Style toolkit"
         hook: "Generate MapLibre styles: Colorful, Natural, Muted, Gray, Toner, Satellite."
@@ -161,7 +166,8 @@ sections:
         repo: https://github.com/versatiles-org/orthophotos
         image: assets/cards/orthophotos.webp
 
-  - title: "Fonts & glyphs"
+  - title: "Fonts, spec & community"
+    preview: "glyphs, container format, status …"
     cards:
       - title: "SDF glyph generator"
         hook: "Rust tool that produces high-precision SDF glyph PBFs from TTF/OTF fonts."
@@ -174,8 +180,6 @@ sections:
         repo: https://github.com/versatiles-org/versatiles-fonts
         image: assets/cards/fonts.webp
 
-  - title: "Spec & community"
-    cards:
       - title: "Container spec"
         hook: "Open specification for the `.versatiles` tile container format."
         url: https://github.com/versatiles-org/versatiles-spec

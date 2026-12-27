@@ -1,33 +1,13 @@
 // Discovery cards on the front page (rendered from docs/cards.yaml).
 //
-// Layout:
-//  - Each section has a heading and a responsive grid of .card tiles.
-//  - On viewports wide enough to break out of the 40rem main column,
-//    the section widens to fit a 3-column grid; below that it falls
-//    back to 2-column, then 1-column on mobile.
+// Layout: a responsive grid of .card tiles inside each fold (see folds.less),
+// three per row, then two, then one on phones.
 //
 // Interaction:
 //  - Each .card uses the "stretched link" pattern: an invisible
 //    overlay on .card__link makes the whole tile clickable, while
 //    inline links inside the hook and the secondary repo link stay
 //    independently clickable above it.
-
-.cards-section {
-	margin: 3rem 0;
-
-	// Break the section grid out of the 40rem main column so we can
-	// fit three cards per row at typical desktop widths.
-	@media (min-width: 56rem) {
-		width: min(56rem, 95vw);
-		margin-left: calc(50% - min(28rem, 47.5vw));
-	}
-
-	h3 {
-		margin: 0 0 1.2rem;
-		font-size: 1.1rem;
-		color: #fff;
-	}
-}
 
 .cards-grid {
 	display: grid;

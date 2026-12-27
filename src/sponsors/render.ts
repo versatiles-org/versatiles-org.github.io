@@ -504,6 +504,46 @@ export function renderSponsorLinks(sponsors: SponsorEntry[]): string {
 		.join(', ');
 }
 
+/** An entry of the generated `sponsors.json`, whose avatars are small WebP images. */
+export type ListedSponsorship = RawSponsorship & {
+	sponsor: { avatarBuffer?: { data: number[] } };
+};
+
+/**
+ * Render the sponsors as avatars with names, larger the higher the tier, for the front page.
+ * The other pages and the READMEs use SponsorKit's graphic.
+ *
+ * The avatars are embedded, so that visitors load nothing from GitHub or Open Collective.
+ * Names and links follow the same rules as everywhere else, see {@link toSponsorEntry}.
+ */
+export function renderSponsorWall(sponsorships: ListedSponsorship[]): string {
+	const avatars = new Map<SponsorEntry, string>();
+	for (const sponsorship of sponsorships) {
+		if (!meetsMinimum(sponsorship) || !isNameable(sponsorship)) continue;
+		const bytes = sponsorship.sponsor.avatarBuffer?.data;
+		const image = bytes
+			? `<img src="data:image/webp;base64,${Buffer.from(bytes).toString('base64')}" alt="">`
+			: '';
+		avatars.set(toSponsorEntry(sponsorship), image);
+	}
+	const sponsors = [...avatars.keys()].sort((a, b) => b.monthlyDollars - a.monthlyDollars);
+
+	return groupByTier(sponsors, SPONSOR_TIERS)
+		.filter((group) => group.sponsors.length > 0)
+		.map(({ tier, sponsors }) => {
+			const items = sponsors.map((s) => {
+				const content = `${avatars.get(s)}<span>${escapeHtml(s.name)}</span>`;
+				return s.link
+					? `<a class="sponsor" href="${escapeHtml(s.link)}" rel="${SPONSOR_LINK_REL}">${content}</a>`
+					: `<div class="sponsor">${content}</div>`;
+			});
+			return `<div class="sponsor-tier sponsor-tier--${tier.title.toLowerCase()}" role="group" aria-label="${tier.title}">
+${items.join('\n')}
+</div>`;
+		})
+		.join('\n');
+}
+
 /**
  * Render one line per non-empty tier, highest first, then a tally of anonymous
  * sponsors — each a bold title followed by the sponsors' names.

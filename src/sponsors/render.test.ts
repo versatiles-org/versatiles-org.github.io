@@ -15,6 +15,7 @@ import {
 	renderFundingGoal,
 	renderIncomeSummary,
 	renderSponsorLinks,
+	renderSponsorWall,
 	renderSponsorsPage,
 	renderTierLines,
 	SPONSOR_TIERS,
@@ -39,6 +40,49 @@ const oneTime = (name: string, paid: number, monthlyDollars = 5): SponsorEntry =
 	monthlyDollars,
 	recurringDollars: 0,
 	oneTimeDollars: paid,
+});
+
+describe('renderSponsorWall', () => {
+	const sponsor = (login: string, monthlyDollars: number, more = {}) => ({
+		sponsor: { login, linkUrl: `https://${login}.test`, avatarBuffer: { data: [1, 2, 3] } },
+		monthlyDollars,
+		...more,
+	});
+
+	it('groups by tier, highest first, and links only from the Backer tier on', () => {
+		const html = renderSponsorWall([
+			sponsor('small', 5),
+			sponsor('mid', 25),
+			sponsor('big', 100),
+		]);
+		expect(html.match(/aria-label="\w+"/g)).toEqual([
+			'aria-label="Sustainer"',
+			'aria-label="Backer"',
+			'aria-label="Supporter"',
+		]);
+		expect(html).toContain('<a class="sponsor" href="https://mid.test" rel="sponsored">');
+		expect(html).toContain('<div class="sponsor">');
+		expect(html).not.toContain('small.test');
+	});
+
+	it('embeds the avatars, so nothing is loaded from elsewhere', () => {
+		const html = renderSponsorWall([sponsor('a', 5)]);
+		expect(html).toContain('src="data:image/webp;base64,AQID"');
+		expect(renderSponsorWall([{ sponsor: { login: 'a' }, monthlyDollars: 5 }])).not.toContain(
+			'<img',
+		);
+	});
+
+	it('leaves out private sponsors and those below the minimum', () => {
+		expect(
+			renderSponsorWall([sponsor('shy', 50, { privacyLevel: 'PRIVATE' }), sponsor('x', 1)]),
+		).toBe('');
+	});
+
+	it('escapes names', () => {
+		const html = renderSponsorWall([{ sponsor: { name: '<b>"x"' }, monthlyDollars: 5 }]);
+		expect(html).toContain('<span>&lt;b&gt;&quot;x&quot;</span>');
+	});
 });
 
 describe('groupByTier', () => {

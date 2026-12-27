@@ -90,6 +90,7 @@ async function main() {
 
 	mkdirSync(OUT_DIR, { recursive: true });
 	writeFileSync(resolve(OUT_DIR, 'sponsors.svg'), svg);
+	writeFileSync(resolve(OUT_DIR, 'sponsors.json'), JSON.stringify(listed, null, 2));
 	writeFileSync(resolve(OUT_DIR, 'index.md'), renderSponsorsPage(entries, SPONSOR_TIERS, income));
 	writeFileSync(resolve(OUT_DIR, 'income.json'), `${JSON.stringify(income, null, '\t')}\n`);
 

@@ -1,0 +1,98 @@
+/* Foldable sections on the front page. Each `.folds` is one panel, each `.fold` in it a
+ * <details> with a heading and a preview that says something even while it is closed.
+ * `main` for the specificity to beat the general heading rules and `.markdown-body`. */
+main .folds {
+	margin: 1.25rem 0;
+	border-radius: 10px;
+	background: #26262b;
+	overflow: hidden;
+}
+
+main .folds > .fold {
+	margin: 0;
+
+	& + .fold {
+		border-top: 1px solid rgba(255, 255, 255, 0.08);
+	}
+
+	> summary {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		column-gap: 1rem;
+		padding: 0.7rem 1rem;
+		line-height: 1.35;
+		list-style: none;
+		cursor: pointer;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		&:hover {
+			background: #2e2e34;
+		}
+
+		/* Inside the row, as the panel clips what sticks out. */
+		&:focus-visible {
+			outline: 2px solid #9d35ff;
+			outline-offset: -2px;
+			border-radius: 10px;
+		}
+
+		h2,
+		h3 {
+			grid-column: 1;
+			margin: 0;
+			padding: 0;
+			border: 0;
+			font-size: 1.05rem;
+			line-height: inherit;
+			text-align: left;
+		}
+
+		/* The arrow: down while closed, up while open. */
+		&::after {
+			content: '';
+			grid-area: ~'1 / 2 / 3 / 3';
+			align-self: center;
+			width: 0.5rem;
+			height: 0.5rem;
+			margin-right: 0.2rem;
+			border: solid #999;
+			border-width: 0 2px 2px 0;
+			transform: translateY(-25%) rotate(45deg);
+		}
+	}
+
+	&[open] > summary::after {
+		transform: translateY(25%) rotate(-135deg);
+	}
+}
+
+main .fold__preview {
+	grid-column: 1;
+	color: #aaa;
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+
+	strong {
+		color: #fff;
+	}
+}
+
+main .folds > .fold > .fold__body {
+	padding: 1.25rem 1rem;
+	background: #1f1f23;
+
+	> :first-child {
+		margin-top: 0;
+	}
+
+	> :last-child {
+		margin-bottom: 0;
+	}
+
+	> p {
+		text-align: left;
+	}
+}

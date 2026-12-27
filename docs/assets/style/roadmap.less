@@ -1,14 +1,18 @@
 /* The logo's lime, and lightened versions of its blue and violet: as they are, those
- * two are too dark to carry dark text or to stand out on the cards. */
+ * two are too dark to carry dark text or to stand out on the cards. The orange is a
+ * lighter one of the map's style switch. */
 @done: #93a813;
+@progress: #e0a030;
 @planned: #5aa7ea;
 @exploring: #c08bff;
 
 #roadmap {
-	margin: 2rem 0;
-
 	.roadmap-category {
-		margin: 2rem 0;
+		margin: 0;
+
+		& + .roadmap-category {
+			margin-top: 2rem;
+		}
 
 		h3 {
 			text-align: left;
@@ -87,6 +91,16 @@
 		}
 		.roadmap-item {
 			border-left-color: @done;
+		}
+	}
+
+	// In progress category
+	.roadmap-progress {
+		h3 .status-badge {
+			background: @progress;
+		}
+		.roadmap-item {
+			border-left-color: @progress;
 		}
 	}
 

@@ -23,6 +23,7 @@ describe('renderCardsFromFile', () => {
 		write(`
 sections:
   - title: "🗺️ Live demos"
+    preview: "a, b …"
     cards:
       - title: "Tile server"
         hook: "Browse our public tile server."
@@ -36,8 +37,9 @@ sections:
 		writeFileSync(join(dir, 'assets/cards/tile-server.webp'), '');
 
 		const html = renderCardsFromFile(path, { imageBaseDir: dir });
-		expect(html).toContain('<section class="cards-section">');
+		expect(html).toContain('<details class="fold">');
 		expect(html).toContain('<h3>🗺️ Live demos</h3>');
+		expect(html).toContain('<span class="fold__preview">1: a, b …</span>');
 		expect(html).toContain('<article class="card">');
 		expect(html).toContain('src="/assets/cards/tile-server.webp"');
 		expect(html).toContain('href="https://tiles.versatiles.org/"');
@@ -50,6 +52,7 @@ sections:
 		write(`
 sections:
   - title: "X"
+    preview: "a, b …"
     cards:
       - title: "Demo"
         hook: "Hook"
@@ -65,6 +68,7 @@ sections:
 		write(`
 sections:
   - title: "📦 Libraries"
+    preview: "a, b …"
     cards:
       - title: "Choropleth pipeline *(experimental)*"
         hook: "Read \`.versatiles\` files in the [browser](https://example.com)."
@@ -80,6 +84,7 @@ sections:
 		write(`
 sections:
   - title: "Community"
+    preview: "a, b …"
     cards:
       - title: "Mastodon"
         hook: "Project updates."
@@ -94,6 +99,7 @@ sections:
 		write(`
 sections:
   - title: "X"
+    preview: "a, b …"
     cards:
       - title: "A"
         hook: "B"
@@ -107,6 +113,7 @@ sections:
 		write(`
 sections:
   - title: "X"
+    preview: "a, b …"
     cards:
       - title: "Demo"
         hook: "Hook"
@@ -135,10 +142,16 @@ sections:
 		expect(() => renderCardsFromFile(path)).toThrow('"sections" array');
 	});
 
+	it('throws on a section without a preview', () => {
+		write('sections:\n  - title: "X"\n    cards: []');
+		expect(() => renderCardsFromFile(path)).toThrow('missing a string "preview"');
+	});
+
 	it('throws on a card with missing required fields', () => {
 		write(`
 sections:
   - title: "X"
+    preview: "a, b …"
     cards:
       - title: "Missing hook and url"
 `);

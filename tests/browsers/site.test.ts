@@ -145,6 +145,11 @@ async function withPage<T>(
 	}
 }
 
+const openFolds = (page: Page): Promise<void> =>
+	page.locator('.fold').evaluateAll((folds) => {
+		for (const fold of folds) fold.setAttribute('open', '');
+	});
+
 const isMenuOpen = (page: Page): Promise<boolean> =>
 	page.locator('#site-menu').evaluate((menu) => menu.matches(':popover-open'));
 
@@ -721,11 +726,13 @@ describe.each(ENGINE_NAMES)('%s roadmap pills', (engine) => {
 
 	it.each([
 		['Done', 0],
-		['Planned', 1],
-		['Exploring', 2],
+		['In progress', 1],
+		['Planned', 2],
+		['Exploring', 3],
 	])('centre the text of "%s"', async (_label, index) => {
 		const options = { path: '/index.html', deviceScaleFactor: scale };
 		await withPage(engine, options, async (page) => {
+			await openFolds(page);
 			// A viewport shot of the scrolled-to pill: a full-page shot can shift the layout
 			// (lazy images) between measuring the pill and capturing it.
 			const pill = page.locator('.status-badge').nth(index);
@@ -801,6 +808,68 @@ describe.each(ENGINE_NAMES)('%s roadmap pills', (engine) => {
 
 			expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
 			expect(Math.abs(before - after)).toBeLessThanOrEqual(1);
+		});
+	});
+});
+
+describe.each(ENGINE_NAMES)('the foldable sections in %s', (engine) => {
+	const path = '/index.html';
+	// The tile clock stays hidden here, as there are no numbers for it.
+	const folds = (page: Page) => page.locator('.folds:not([hidden]) > .fold');
+	const news = (page: Page) => folds(page).filter({ has: page.locator('h3', { hasText: 'News' }) });
+
+	it('are closed at first, each with a preview', async () => {
+		await withPage(engine, { path }, async (page) => {
+			expect(await folds(page).count()).toBe(7);
+			expect(await page.locator('.fold[open]').count()).toBe(0);
+			for (const preview of await folds(page).locator('.fold__preview').all()) {
+				expect(await preview.isVisible()).toBe(true);
+				expect((await preview.innerText()).length).toBeGreaterThan(5);
+			}
+			expect(await news(page).locator('ul').isVisible()).toBe(false);
+		});
+	});
+
+	it('open and close with a click and with the keyboard', async () => {
+		await withPage(engine, { path }, async (page) => {
+			const list = news(page).locator('ul');
+			const summary = news(page).locator('summary');
+			await summary.click();
+			expect(await list.isVisible()).toBe(true);
+			await summary.click();
+			expect(await list.isVisible()).toBe(false);
+			await summary.focus();
+			await page.keyboard.press('Enter');
+			expect(await list.isVisible()).toBe(true);
+		});
+	});
+
+	it('open for a link to something inside', async () => {
+		await withPage(engine, { path: `${path}#roadmap` }, async (page) => {
+			await expect.poll(() => page.locator('#roadmap').isVisible()).toBe(true);
+		});
+	});
+
+	it('are printed unfolded', async () => {
+		await withPage(engine, { path, viewport: { width: 1024, height: 640 } }, async (page) => {
+			const height = () => news(page).evaluate((fold) => fold.getBoundingClientRect().height);
+			const closed = await height();
+			await page.emulateMedia({ media: 'print' });
+			expect(await height()).toBeGreaterThan(closed + 200);
+		});
+	});
+
+	it.each([320, 390, 704, 1024])('fit at %ipx, closed and open', async (width) => {
+		await withPage(engine, { path, viewport: { width, height: 640 } }, async (page) => {
+			const scrollWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+			expect(await scrollWidth()).toBe(width);
+			await openFolds(page);
+			expect(await scrollWidth()).toBe(width);
+			// The subtitles of the tasks and the map styles have to fit on one line.
+			const cutOff = await page
+				.locator('.tasks span, .map-style-btn')
+				.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+			expect(cutOff).toEqual([]);
 		});
 	});
 });
@@ -925,7 +994,10 @@ describe.each(ENGINE_NAMES)('the tile clock in %s', (engine) => {
 			},
 		};
 	};
-	const shown = (page: Page) => page.locator('#tile-clock:not([hidden])').waitFor();
+	const shown = async (page: Page) => {
+		await page.locator('#tile-clock:not([hidden])').waitFor();
+		await openFolds(page);
+	};
 	const tiles = async (page: Page) =>
 		Number((await page.locator('[data-clock="tiles"]').innerText()).replaceAll(',', ''));
 
@@ -944,6 +1016,12 @@ describe.each(ENGINE_NAMES)('the tile clock in %s', (engine) => {
 			const totals = rows.map((row) => Number(row.split('$').at(-1)?.replaceAll(',', '')));
 			expect(totals).toHaveLength(4);
 			expect(totals).toEqual([...totals].sort((a, b) => b - a));
+
+			// The folded line shows the lowest of them, in whole dollars.
+			const preview = await clock.locator('.fold__preview').innerText();
+			expect(preview).toMatch(/^at least \$[\d,]+ and counting$/);
+			const lowest = Number(preview.replace(/\D/g, ''));
+			expect(Math.abs(lowest - Math.min(...totals))).toBeLessThan(5);
 		});
 	});
 

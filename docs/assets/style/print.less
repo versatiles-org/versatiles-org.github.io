@@ -45,6 +45,22 @@
 		display: none;
 	}
 
+	// Paper can't be unfolded.
+	main .fold::details-content {
+		display: block;
+		height: auto;
+		content-visibility: visible;
+	}
+
+	main .folds > .fold > summary::after {
+		display: none;
+	}
+
+	main .folds,
+	main .folds > .fold > .fold__body {
+		background: none;
+	}
+
 	main {
 		width: 100%;
 		padding: 0;

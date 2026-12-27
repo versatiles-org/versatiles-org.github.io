@@ -21,6 +21,7 @@ export const config: {
 	cardImagesSrcDir: string;
 	cardImagesDstDir: string;
 	sponsorsSvgFile: string;
+	sponsorsListFile: string;
 	sponsorsIncomeFile: string;
 } = {
 	/** Base URL for the website (used for canonical URLs) */
@@ -63,10 +64,11 @@ export const config: {
 		'assets/style/menu.less',
 		'assets/style/hero.less',
 		'assets/style/roadmap.less',
-		'assets/style/pipeline.less',
+		'assets/style/tasks.less',
 		'assets/style/cards.less',
 		'assets/style/sponsor.less',
 		'assets/style/tile-clock.less',
+		'assets/style/folds.less',
 		'assets/style/prose.less',
 		// Last: print rules have to win against everything above them.
 		'assets/style/print.less',
@@ -95,6 +97,12 @@ export const config: {
 	 * by URL. Generated at deploy time, so it is absent on a fresh checkout.
 	 */
 	sponsorsSvgFile: 'sponsors/sponsors.svg',
+
+	/**
+	 * The list of sponsors with their avatars (relative to docs directory), rendered into the
+	 * `<!-- sponsor-wall -->` placeholder on the front page. Also generated at deploy time.
+	 */
+	sponsorsListFile: 'sponsors/sponsors.json',
 
 	/**
 	 * SponsorKit's income totals (relative to docs directory), rendered as the funding
