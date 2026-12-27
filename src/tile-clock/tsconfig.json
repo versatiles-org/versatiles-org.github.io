@@ -1,0 +1,10 @@
+{
+	// The clock runs in the browser, so it needs the DOM types. Kept apart so the DOM
+	// globals don't leak into the rest of the site's sources.
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"lib": ["esnext", "dom", "dom.iterable"]
+	},
+	"include": ["./**/*.ts"],
+	"exclude": []
+}

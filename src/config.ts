@@ -16,6 +16,7 @@ export const config: {
 	assetExtensions: RegExp;
 	cssSourceFiles: string[];
 	cssOutputFile: string;
+	clientScripts: Record<string, string>;
 	cardsYamlFile: string;
 	cardImagesSrcDir: string;
 	cardImagesDstDir: string;
@@ -65,6 +66,7 @@ export const config: {
 		'assets/style/pipeline.less',
 		'assets/style/cards.less',
 		'assets/style/sponsor.less',
+		'assets/style/tile-clock.less',
 		'assets/style/prose.less',
 		// Last: print rules have to win against everything above them.
 		'assets/style/print.less',
@@ -72,6 +74,9 @@ export const config: {
 
 	/** Output CSS file (relative to dist directory) */
 	cssOutputFile: 'assets/style.css',
+
+	/** Scripts for the browser: output file (relative to dist) and its TypeScript source */
+	clientScripts: { 'assets/tile-clock.js': 'src/tile-clock/clock.ts' },
 
 	/** Discovery cards data file (relative to docs directory) */
 	cardsYamlFile: 'cards.yaml',

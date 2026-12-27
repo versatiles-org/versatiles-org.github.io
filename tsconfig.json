@@ -35,5 +35,6 @@
 		"vitest.config.ts",
 		"vitest.browsers.config.ts"
 	],
-	"exclude": ["node_modules", "dist", "coverage"]
+	// The tile clock runs in the browser and has its own tsconfig.json.
+	"exclude": ["node_modules", "dist", "coverage", "src/tile-clock"]
 }

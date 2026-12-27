@@ -21,7 +21,7 @@
 		"test:browsers": "npm run build && vitest run --config vitest.browsers.config.ts",
 		"test:watch": "vitest",
 		"test": "vitest run",
-		"typecheck": "tsc --noEmit && tsc --noEmit -p tests/browsers",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p tests/browsers && tsc --noEmit -p src/tile-clock",
 		"upgrade": "vrt deps-upgrade && biome migrate --write"
 	},
 	"devDependencies": {

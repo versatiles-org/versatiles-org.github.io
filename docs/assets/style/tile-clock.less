@@ -1,0 +1,75 @@
+/* The tile clock on the front page: how many tiles our demo server delivered, and what
+ * they would have cost elsewhere. Filled by src/tile-clock/clock.ts, hidden until then. */
+.tile-clock h3 {
+	margin: 0 0 0.5rem;
+	text-align: center;
+}
+
+/* Two classes, to win against the paragraph margins of `.markdown-body`. */
+.tile-clock .tile-clock__columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+	gap: 2rem;
+	align-items: start;
+	text-align: center;
+
+	p {
+		margin: 0;
+		color: #aaa;
+		font-size: 0.9rem;
+		line-height: 1.5;
+		text-align: center;
+	}
+}
+
+/* Digits of equal width, so the numbers don't jitter while they tick. */
+.tile-clock .tile-clock__columns .tile-clock__tiles {
+	color: #fff;
+	font-size: 2rem;
+	font-weight: 700;
+	line-height: 1.3;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.tile-clock__costs {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+
+	th,
+	td {
+		padding: 0.15rem 0;
+		font-weight: 400;
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	th:first-child {
+		text-align: left;
+	}
+
+	thead th {
+		padding-bottom: 0.3rem;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+		color: #aaa;
+		font-size: 0.9rem;
+	}
+
+	tbody tr:first-child > * {
+		padding-top: 0.4rem;
+	}
+
+	td:last-child {
+		color: #fff;
+		font-weight: 600;
+	}
+}
+
+.tile-clock .tile-clock__note {
+	margin: 1.5rem 0 0;
+	color: #aaa;
+	font-size: 0.8rem;
+	line-height: 1.4;
+	text-align: center;
+}

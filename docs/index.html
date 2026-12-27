@@ -168,6 +168,32 @@ menuEntry: Overview
 	})();
 </script>
 
+<section id="tile-clock" class="tile-clock" hidden>
+	<h2>Our demo server alone saves money</h2>
+	<div class="tile-clock__columns">
+		<div>
+			<h3>Tiles loaded</h3>
+			<p class="tile-clock__tiles" data-clock="tiles"></p>
+			<p>since <span data-clock="since"></span></p>
+			<p><span data-clock="last-30-days"></span> in the last 30 days</p>
+		</div>
+		<div>
+			<h3>Costs saved</h3>
+			<table class="tile-clock__costs">
+				<thead>
+					<tr><th scope="col">Provider</th><th scope="col">30 days</th><th scope="col">Total</th></tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+	<p class="tile-clock__note">
+		Map, satellite and elevation tiles at public list prices of <span data-clock="prices-checked"></span>,
+		as if we were one customer. <span data-clock="no-elevation"></span>
+	</p>
+</section>
+<script type="module" src="/assets/tile-clock.js"></script>
+
 <h2>Sponsor us</h2>
 
 <p style="text-align:center; margin:2rem 0">

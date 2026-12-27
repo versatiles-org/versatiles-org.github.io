@@ -3,6 +3,7 @@ import { dirname, relative, resolve } from 'node:path';
 import { extractYaml } from './frontMatter.ts';
 import { walkFiles } from './walk.ts';
 import { buildCSS } from './css.ts';
+import { buildClientScript } from './clientScript.ts';
 import { renderCardsFromFile } from './cards.ts';
 import { processCardImages } from './cardImages.ts';
 import { buildDynamicPage } from './dynamic.ts';
@@ -182,8 +183,9 @@ export default class CMS {
 	 * 1. Clears the destination folder
 	 * 2. Copies static assets
 	 * 3. Compiles CSS from LESS files
-	 * 4. Builds HTML pages from Markdown
-	 * 5. Removes temporary files
+	 * 4. Bundles the scripts for the browser
+	 * 5. Builds HTML pages from Markdown
+	 * 6. Removes temporary files
 	 *
 	 * @throws {Error} If any build step fails
 	 */
@@ -191,6 +193,7 @@ export default class CMS {
 		this.clearFolder();
 		this.copyAssets();
 		await this.buildCSS();
+		await this.buildClientScripts();
 		await this.buildCardImages();
 		await this.buildPages();
 		this.cleanUp();
@@ -255,6 +258,18 @@ export default class CMS {
 			throw new Error(`Failed to build CSS from [${srcFiles.join(', ')}] to "${dstFile}"`, {
 				cause: error,
 			});
+		}
+	}
+
+	/** Bundles the TypeScript files that run in the browser. */
+	private async buildClientScripts(): Promise<void> {
+		for (const [dst, src] of Object.entries(config.clientScripts)) {
+			const srcFile = resolve(import.meta.dirname, '../..', src);
+			try {
+				await buildClientScript(srcFile, resolve(this.dstPath, dst));
+			} catch (error) {
+				throw new Error(`Failed to build browser script "${src}"`, { cause: error });
+			}
 		}
 	}
 

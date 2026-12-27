@@ -42,6 +42,7 @@ const SCREENSHOT_TOLERANCE = 0.02;
 const MIME_TYPES: Record<string, string> = {
 	'.css': 'text/css',
 	'.html': 'text/html',
+	'.js': 'text/javascript',
 	'.png': 'image/png',
 	'.svg': 'image/svg+xml',
 	'.webp': 'image/webp',
@@ -104,12 +105,14 @@ interface OpenOptions extends BrowserContextOptions {
 	 * resolves to different fonts per engine, and comparing those says nothing about the CSS.
 	 */
 	pinFont?: boolean;
+	/** What tiles.versatiles.org/tile-stats.json answers. Without it, the request fails. */
+	tileStats?: unknown;
 }
 
 /** Opens a page of the built site with outside requests blocked, then runs `use` on it. */
 async function withPage<T>(
 	engine: string,
-	{ path = '/playground.html', pinFont = false, ...options }: OpenOptions,
+	{ path = '/playground.html', pinFont = false, tileStats, ...options }: OpenOptions,
 	use: (page: Page) => Promise<T>,
 ): Promise<T> {
 	const context = await browserFor(engine).newContext({
@@ -123,6 +126,14 @@ async function withPage<T>(
 			(url) => !url.href.startsWith(origin),
 			(route) => route.abort(),
 		);
+		if (tileStats) {
+			await page.route('https://tiles.versatiles.org/tile-stats.json', (route) =>
+				route.fulfill({
+					json: tileStats,
+					headers: { 'access-control-allow-origin': '*' },
+				}),
+			);
+		}
 		await page.goto(origin + path, { waitUntil: 'load' });
 		if (pinFont) {
 			await page.addStyleTag({ content: 'body { font-family: Arial, "Liberation Sans"; }' });
@@ -890,5 +901,81 @@ describe('all engines agree', () => {
 				page.screenshot({ clip: { x: 0, y: 0, width, height: 64 } }),
 			),
 		);
+	});
+});
+
+describe.each(ENGINE_NAMES)('the tile clock in %s', (engine) => {
+	const DAY = 24 * 3_600_000;
+	const path = '/index.html';
+
+	/** Made-up numbers, counted until midnight some days ago. */
+	const statsFrom = (daysAgo: number) => {
+		const until = new Date(Math.floor(Date.now() / DAY - daysAgo) * DAY).toISOString();
+		return {
+			until,
+			months: {
+				'2026-03': { osm: 14_000_000, satellite: 1_000_000, elevation: 3_000 },
+				[until.slice(0, 7)]: { osm: 110_000_000, satellite: 10_000_000, elevation: 4_000_000 },
+			},
+			last30Days: { osm: 127_000_000, satellite: 12_000_000, elevation: 4_000_000 },
+			tilesPerSecond: {
+				osm: Array(24).fill(600),
+				satellite: Array(24).fill(100),
+				elevation: Array(24).fill(0),
+			},
+		};
+	};
+	const shown = (page: Page) => page.locator('#tile-clock:not([hidden])').waitFor();
+	const tiles = async (page: Page) =>
+		Number((await page.locator('[data-clock="tiles"]').innerText()).replaceAll(',', ''));
+
+	it('ticks, and sorts the providers by their total', async () => {
+		const options = { path, tileStats: statsFrom(0), reducedMotion: 'no-preference' as const };
+		await withPage(engine, options, async (page) => {
+			await shown(page);
+			const before = await tiles(page);
+			expect(before).toBeGreaterThanOrEqual(139_003_000);
+			await expect.poll(() => tiles(page)).toBeGreaterThan(before);
+
+			const clock = page.locator('#tile-clock');
+			expect(await clock.innerText()).toContain('since March 2026');
+			expect(await clock.innerText()).toContain('143.0 million in the last 30 days');
+			const rows = await clock.locator('tbody tr').allInnerTexts();
+			const totals = rows.map((row) => Number(row.split('$').at(-1)?.replaceAll(',', '')));
+			expect(totals).toHaveLength(4);
+			expect(totals).toEqual([...totals].sort((a, b) => b - a));
+		});
+	});
+
+	it.each([320, 360, 704, 1024])('fits at %ipx, side by side where there is room', async (width) => {
+		const options = { path, tileStats: statsFrom(0), viewport: { width, height: 640 } };
+		await withPage(engine, options, async (page) => {
+			await shown(page);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+			const tops = await page
+				.locator('#tile-clock h3')
+				.evaluateAll((headings) => headings.map((h) => h.getBoundingClientRect().top));
+			if (width >= 704) expect(tops[0]).toBe(tops[1]);
+			else expect(tops[0]).toBeLessThan(tops[1] ?? 0);
+		});
+	});
+
+	it.each([
+		['the server does not answer', undefined],
+		['the numbers are too old', statsFrom(8)],
+		['the file is broken', { until: statsFrom(0).until }],
+	])('stays hidden if %s', async (_reason, tileStats) => {
+		await withPage(engine, { path, tileStats }, async (page) => {
+			await page.waitForTimeout(300);
+			expect(await page.locator('#tile-clock').isVisible()).toBe(false);
+		});
+	});
+
+	it('is not printed', async () => {
+		await withPage(engine, { path, tileStats: statsFrom(0) }, async (page) => {
+			await shown(page);
+			await page.emulateMedia({ media: 'print' });
+			expect(await page.locator('#tile-clock').isVisible()).toBe(false);
+		});
 	});
 });
