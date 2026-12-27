@@ -58,7 +58,14 @@ main.home {
 	> hero {
 		display: block;
 		margin: 1.5rem auto 0;
+		/* Shrinks on phones, so that each sentence stays on one line. */
+		font-size: clamp(0.94rem, 4.2vw, 1.3rem);
 		line-height: 1.45;
+
+		span {
+			display: block;
+			text-wrap: balance;
+		}
 	}
 
 	> h2 {
