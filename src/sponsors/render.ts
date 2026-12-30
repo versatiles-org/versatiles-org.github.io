@@ -251,9 +251,12 @@ export const ONE_TIME_RULE = `Each month, a one-time gift pays for the highest t
 	(price) => `${usd(price)} for a month as ${tierFor(price)?.title}`,
 ).join(', then ')}. A $1,000 gift, for example, is shown for 10 months as Sustainer.`;
 
-/** Why Stripe donors are missing from the lists, and what to do instead. */
-const STRIPE_NOTE =
-	'Donations with the Donate button (Stripe) are anonymous and not listed. To be listed, sponsor on GitHub, on Open Collective or <a href="/sponsors/#invoice">by invoice</a>.';
+/**
+ * Why Stripe donors are missing from the lists, and what to do instead. Only the
+ * donate page has the Donate button, so the sponsors page links to it there.
+ */
+const stripeNote = (button: string) =>
+	`Donations with the ${button} (Stripe) are anonymous and not listed. To be listed, sponsor on GitHub, on Open Collective or <a href="/sponsors/#invoice">by invoice</a>.`;
 
 /**
  * The smallest sponsorship by invoice, the same number in dollars and euros.
@@ -264,8 +267,8 @@ export const MIN_INVOICE = 1000;
 /** `€1,000 or $1,000`: the invoice minimum in both currencies. */
 const INVOICE_START = `€${MIN_INVOICE.toLocaleString('en-US')} or ${usd(MIN_INVOICE)}`;
 
-/** Points companies from the buttons to {@link INVOICE_SECTION}. */
-const INVOICE_HINT = `<p class="sponsor-invoice">Prefer an invoice? Companies can <a href="#invoice">sponsor by bank transfer</a>, from ${INVOICE_START}.</p>`;
+/** Points companies from the buttons on both pages to {@link INVOICE_SECTION}. */
+const INVOICE_HINT = `<p class="sponsor-invoice">Prefer an invoice? Companies can <a href="/sponsors/#invoice">sponsor by bank transfer</a>, from ${INVOICE_START}.</p>`;
 
 /**
  * How companies sponsor by invoice; `./direct.ts` lists those who paid. The
@@ -644,7 +647,7 @@ ${rows.join('\n')}
 
 **One-time gifts:** ${ONE_TIME_RULE}
 
-${STRIPE_NOTE}`;
+${stripeNote('<a href="/donate/">Donate button</a>')}`;
 }
 
 /**
@@ -721,8 +724,10 @@ export function renderDonatePage(): string {
 
 ${DONATE_BUTTONS}
 
-<p>Thank you! Sponsors on GitHub or Open Collective are thanked on the <a href="/sponsors/">sponsors page</a>: from ${usd(MIN_SPONSOR_DOLLARS)} a month by name, from ${usd(MIN_LINK_DOLLARS)} with a link to their website, and from ${usd(README_MIN_DOLLARS)} also in the READMEs of our core repositories. One-time gifts count too: each month, a gift pays for the highest tier it still covers. <a href="/sponsors/#tiers">All tiers</a></p>
+${INVOICE_HINT}
 
-<p>${STRIPE_NOTE}</p>
+<p>Thank you! Sponsors on GitHub, on Open Collective or by invoice are thanked on the <a href="/sponsors/">sponsors page</a>: from ${usd(MIN_SPONSOR_DOLLARS)} a month by name, from ${usd(MIN_LINK_DOLLARS)} with a link to their website, and from ${usd(README_MIN_DOLLARS)} also in the READMEs of our core repositories. One-time gifts count too: each month, a gift pays for the highest tier it still covers. <a href="/sponsors/#tiers">All tiers</a></p>
+
+<p>${stripeNote('Donate button')}</p>
 `;
 }

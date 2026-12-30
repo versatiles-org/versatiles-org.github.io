@@ -639,7 +639,8 @@ describe('renderTierTable', () => {
 
 	it('explains one-time gifts and Stripe donations', () => {
 		expect(html).toContain('One-time gifts:');
-		expect(html).toContain('Donate button (Stripe) are anonymous');
+		// This page has no Donate button, so the note links to the page that does.
+		expect(html).toContain('<a href="/donate/">Donate button</a> (Stripe) are anonymous');
 	});
 });
 
@@ -664,10 +665,12 @@ describe('ONE_TIME_RULE', () => {
 describe('sponsoring by invoice', () => {
 	const { html } = parseMarkdown(renderSponsorsPage([]));
 
-	it('is offered below the buttons, with a link to the details', () => {
-		expect(html).toContain(
-			'<a href="#invoice">sponsor by bank transfer</a>, from €1,000 or $1,000',
-		);
+	it('is offered below the buttons of both pages, with a link to the details', () => {
+		for (const page of [html, renderDonatePage()]) {
+			expect(page).toContain(
+				'<a href="/sponsors/#invoice">sponsor by bank transfer</a>, from €1,000 or $1,000',
+			);
+		}
 		expect(html).toContain('<h2 id="invoice">');
 		expect(html).toContain('href="mailto:mail@versatiles.org?subject=Sponsoring%20by%20invoice"');
 	});
