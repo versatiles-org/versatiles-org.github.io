@@ -42,11 +42,12 @@ cost you $1,000 a month, that is $200 a month, and you still save $800.
 
 Donate via [GitHub Sponsors](https://github.com/sponsors/versatiles-org)
 or [Open Collective](https://opencollective.com/versatiles), or see
-[versatiles.org/donate](/donate/). Open Collective issues receipts.
-Sponsors are thanked on [versatiles.org/sponsors](/sponsors/): from $5 a
+[versatiles.org/donate](/donate/). Open Collective issues receipts, and
+companies can also [sponsor by invoice](/donate/#invoice).
+Sponsors are thanked on [that page](/donate/#sponsors): from $5 a
 month by name, from $25 with a link to their website, and from $100 also
 in the READMEs of our core repositories. A one-time gift counts for as
-many months as it covers; see [how we thank sponsors](/sponsors/#tiers).
+many months as it covers; see [how we thank sponsors](/donate/#tiers).
 
 ## Please do
 

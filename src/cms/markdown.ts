@@ -79,7 +79,7 @@ class MarkdownRenderer extends Renderer {
  * directory of this repository), which is what lets markdown files embed HTML
  * for advanced formatting. Never render untrusted input through this module.
  */
-function renderMarkdown(markdown: string): string {
+export function renderMarkdown(markdown: string): string {
 	return marked.parse(markdown, {
 		gfm: true,
 		breaks: false,

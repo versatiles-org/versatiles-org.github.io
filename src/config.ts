@@ -21,6 +21,7 @@ export const config: {
 	cardImagesSrcDir: string;
 	cardImagesDstDir: string;
 	sponsorsSvgFile: string;
+	sponsorsSectionFile: string;
 	sponsorsListFile: string;
 	sponsorsIncomeFile: string;
 } = {
@@ -92,11 +93,18 @@ export const config: {
 	/**
 	 * SponsorKit's generated sponsor graphic (relative to docs directory).
 	 *
-	 * Inlined into the `<!-- sponsors-svg -->` placeholder on the sponsors page,
+	 * Inlined into the `<!-- sponsors-svg -->` placeholder on the donate page,
 	 * and also copied to dist as a normal asset because the org READMEs embed it
 	 * by URL. Generated at deploy time, so it is absent on a fresh checkout.
 	 */
 	sponsorsSvgFile: 'sponsors/sponsors.svg',
+
+	/**
+	 * The thanks and the names of all sponsors as Markdown (relative to docs directory),
+	 * rendered into the `<!-- sponsors-section -->` placeholder on the donate page. Not
+	 * `.md`, so it doesn't become a page of its own. Also generated at deploy time.
+	 */
+	sponsorsSectionFile: 'sponsors/section.fragment',
 
 	/**
 	 * The list of sponsors with their avatars (relative to docs directory), rendered into the

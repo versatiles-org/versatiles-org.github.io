@@ -90,10 +90,21 @@ donate buttons on this website lead to my own Stripe account). These
 services process your payment and store your data under their own privacy
 policies. In my account with them I can see your name, the amount and,
 depending on the service, your email address. I don't keep any records of
-my own. Your name or logo appears on [versatiles.org/sponsors](/sponsors/)
-only if you chose to make your sponsorship public.
+my own for these. Your name or logo appears on
+[versatiles.org/donate](/donate/#sponsors) only if you chose to make your
+sponsorship public.
 
 Legal basis: carrying out your donation (Art. 6 (1) (b) GDPR).
+
+Companies can also [sponsor by invoice](/donate/#invoice). For that I store
+the company's name, address and VAT ID, the name and email address of my
+contact there, the invoice and the payment. German tax law requires me to
+keep invoices for eight years. The company's name and logo appear on this
+website as agreed with it.
+
+Legal basis: carrying out our agreement (Art. 6 (1) (b) GDPR), my legitimate
+interest in staying in touch with my contact at the company (Art. 6 (1) (f)
+GDPR) and my legal duty to keep invoices (Art. 6 (1) (c) GDPR).
 
 ## Email
 

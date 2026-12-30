@@ -12,7 +12,7 @@
  * runs SponsorKit before `npm run build` so the assets are baked into the
  * GitHub Pages artifact (see `.github/workflows/gh-release.yml`). Outputs, all
  * served under https://versatiles.org/sponsors/:
- *   - docs/sponsors/sponsors.svg   → every sponsor; inlined on /sponsors/
+ *   - docs/sponsors/sponsors.svg   → every sponsor; inlined on /donate/
  *   - docs/sponsors/sponsors.png   → the same as PNG
  *   - docs/sponsors/sponsors-readme.png → only sponsors from README_MIN_DOLLARS
  *                                     a month, for the core repositories' READMEs
@@ -22,7 +22,8 @@
  *                                     matching .svg is written too.
  *   - docs/sponsors/sponsors.json  → machine-readable list; the start page draws
  *                                     its sponsors from it
- *   - docs/sponsors/index.md       → the /sponsors/ page (rendered by the CMS)
+ *   - docs/sponsors/section.fragment → thanks and names; the CMS renders them
+ *                                     into /donate/
  *   - docs/sponsors/income.json    → recurring vs one-time totals, gross
  *
  * Links — only sponsors from MIN_LINK_DOLLARS a month are linked, in the
@@ -61,7 +62,7 @@ import {
 	isNameable,
 	meetsMinimum,
 	README_MIN_DOLLARS,
-	renderSponsorsPage,
+	renderSponsorsSection,
 	SPONSOR_TIERS,
 	summarizeIncome,
 	toSponsorEntry,
@@ -143,7 +144,7 @@ async function composeReadmeGraphic(
 			.addSpan(20)
 			.addTitle('Become a sponsor')
 			.addSpan(5)
-			.addText('versatiles.org/sponsors')
+			.addText('versatiles.org/donate')
 			.addSpan(10);
 	} else {
 		for (const { tier, sponsors: group } of partitionTiers(
@@ -254,8 +255,8 @@ text {
 		const entries = active.map(toSponsorEntry);
 		const income = summarizeIncome(entries);
 		writeFileSync(
-			resolve(process.cwd(), 'docs/sponsors/index.md'),
-			renderSponsorsPage(entries, SPONSOR_TIERS, income),
+			resolve(process.cwd(), 'docs/sponsors/section.fragment'),
+			renderSponsorsSection(entries, SPONSOR_TIERS, income),
 		);
 
 		// Written here rather than via `formats`, so it lists sponsors as the

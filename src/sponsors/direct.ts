@@ -22,7 +22,7 @@ import type { PlatformSponsor } from './sources.ts';
 export interface DirectSponsor {
 	/** A stable handle, also the SVG element id in the graphic. */
 	login: string;
-	/** Shown in the list on /sponsors/. */
+	/** Shown in the list on /donate/. */
 	name: string;
 	/**
 	 * The name under the logo in the graphic, if `name` is too long for it. The

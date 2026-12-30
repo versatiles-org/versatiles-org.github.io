@@ -22,8 +22,10 @@ Thumbs.db
 # Dependencies
 /node_modules/
 
-# SponsorKit — generated fresh on every deploy, never committed.
-/docs/sponsors/
+# SponsorKit — generated fresh on every deploy, never committed. The page that
+# forwards /sponsors/ to /donate/ is ours.
+/docs/sponsors/*
+!/docs/sponsors/index.html
 
 # Working plans: kept locally, never committed.
 *_PLAN.md

@@ -222,8 +222,6 @@ export const FUNDING_GOALS = { servers: 500, maintenance: 1500 };
 
 /**
  * The two goals in words, as GitHub Sponsors and Open Collective state them too.
- * HTML rather than Markdown, so the Markdown sponsors page and the HTML donate
- * page can both use it.
  */
 const GOAL_TEXT = `Our infrastructure (servers, storage and services) costs <strong>${usd(
 	FUNDING_GOALS.servers,
@@ -251,12 +249,9 @@ export const ONE_TIME_RULE = `Each month, a one-time gift pays for the highest t
 	(price) => `${usd(price)} for a month as ${tierFor(price)?.title}`,
 ).join(', then ')}. A $1,000 gift, for example, is shown for 10 months as Sustainer.`;
 
-/**
- * Why Stripe donors are missing from the lists, and what to do instead. Only the
- * donate page has the Donate button, so the sponsors page links to it there.
- */
-const stripeNote = (button: string) =>
-	`Donations with the ${button} (Stripe) are anonymous and not listed. To be listed, sponsor on GitHub, on Open Collective or <a href="/sponsors/#invoice">by invoice</a>.`;
+/** Why Stripe donors are missing from the lists, and what to do instead. */
+const STRIPE_NOTE =
+	'Donations with the Donate button (Stripe) are anonymous and not listed. To be listed, sponsor on GitHub, on Open Collective or <a href="#invoice">by invoice</a>.';
 
 /**
  * The smallest sponsorship by invoice, the same number in dollars and euros.
@@ -267,8 +262,8 @@ export const MIN_INVOICE = 1000;
 /** `€1,000 or $1,000`: the invoice minimum in both currencies. */
 const INVOICE_START = `€${MIN_INVOICE.toLocaleString('en-US')} or ${usd(MIN_INVOICE)}`;
 
-/** Points companies from the buttons on both pages to {@link INVOICE_SECTION}. */
-const INVOICE_HINT = `<p class="sponsor-invoice">Prefer an invoice? Companies can <a href="/sponsors/#invoice">sponsor by bank transfer</a>, from ${INVOICE_START}.</p>`;
+/** Points companies from the buttons to {@link INVOICE_SECTION}. */
+const INVOICE_HINT = `<p class="sponsor-invoice">Prefer an invoice? Companies can <a href="#invoice">sponsor by bank transfer</a>, from ${INVOICE_START}.</p>`;
 
 /**
  * How companies sponsor by invoice; `./direct.ts` lists those who paid. The
@@ -309,11 +304,6 @@ const HEART_ICON = `<svg class="icon" viewBox="0 0 16 16" fill="currentColor" ar
 
 const RECURRING_BUTTONS = `<a class="sponsor-btn sponsor-btn--github" href="https://github.com/sponsors/versatiles-org" rel="noopener" target="_blank">${GITHUB_ICON}Sponsor on GitHub</a>
 	<a class="sponsor-btn sponsor-btn--oc" href="https://opencollective.com/versatiles" rel="noopener" target="_blank">${OPEN_COLLECTIVE_ICON}Sponsor on Open Collective</a>`;
-
-/** Sponsor call-to-action buttons, styled by `docs/assets/style/sponsor.less`. */
-const SPONSOR_BUTTONS = `<div id="sponsor-buttons">
-	${RECURRING_BUTTONS}
-</div>`;
 
 /**
  * The payment marks on the Stripe button, drawn by `docs/assets/payment-methods.svg`
@@ -626,7 +616,7 @@ export function renderTierLines(sponsors: SponsorEntry[], tiers: SponsorTier[]):
  * The tiers with what each sponsor gets, then the one-time rule and the Stripe
  * note. The table is HTML with its own class, styled in `sponsor.less`; the
  * Markdown table had no room between its columns. The heading carries
- * `id="tiers"` so the donate page can link here; the Markdown renderer gives
+ * `id="tiers"` so other pages can link here; the Markdown renderer gives
  * headings no id of its own.
  */
 export function renderTierTable(tiers = SPONSOR_TIERS): string {
@@ -647,78 +637,58 @@ ${rows.join('\n')}
 
 **One-time gifts:** ${ONE_TIME_RULE}
 
-${stripeNote('<a href="/donate/">Donate button</a>')}`;
+${STRIPE_NOTE}`;
 }
 
 /**
- * Build the full https://versatiles.org/sponsors/ page (with YAML front matter
- * so the CMS renders it with the site template).
+ * The generated part of https://versatiles.org/donate/, as Markdown: the thanks,
+ * the graphic, the names and the income. The CMS renders it into the page's
+ * `<!-- sponsors-section -->` placeholder.
  *
- * The `<!-- sponsors-svg -->` placeholder is swapped for the contents of the
+ * The `<!-- sponsors-svg -->` placeholder in it is swapped for the contents of the
  * generated `docs/sponsors/sponsors.svg` at build time. The graphic is inlined
  * rather than referenced with an `img` element so that the per-sponsor links
  * SponsorKit puts inside it are actually clickable — see `./inlineSvg.ts`.
  *
- * @param incomeOf Income figures for the headline sentence. Defaults to the
+ * @param incomeOf Income figures for the closing sentence. Defaults to the
  * sponsors being listed, but the caller can pass a wider total — the site
  * counts private sponsors' money while leaving them unnamed.
  */
-export function renderSponsorsPage(
+export function renderSponsorsSection(
 	sponsors: SponsorEntry[],
 	tiers = SPONSOR_TIERS,
 	incomeOf = summarizeIncome(sponsors),
 ): string {
-	const sections = renderTierLines(sponsors, tiers);
-	const income = renderIncomeSummary(incomeOf);
 	const thanks = sponsors.some((s) => s.monthlyDollars > 0) ? THANK_YOU : '';
-	return `---
-title: VersaTiles - Sponsors
-description: The individuals and organizations who support VersaTiles.
-menuEntry: Sponsors
-githubLink: https://github.com/versatiles-org/versatiles-org.github.io/blob/main/sponsor.config.ts
----
-
-# Sponsors
-
-VersaTiles is free and self-hostable — but not free to run. ${GOAL_TEXT} Every
-contribution goes towards those numbers.
-
-${income}
-
-<!-- funding-goal -->
-
-${SPONSOR_BUTTONS}
-
-${INVOICE_HINT}
-
-${thanks}
+	return `${thanks}
 
 <div class="sponsor-logos">
 	<!-- sponsors-svg -->
 </div>
 
-${sections}
+${renderTierLines(sponsors, tiers)}
 
-${renderTierTable(tiers)}
-
-${INVOICE_SECTION}
+${renderIncomeSummary(incomeOf)}
 
 ${GENERATED_NOTICE}
 `;
 }
 
 /**
- * The body of https://versatiles.org/donate/, the page the free tools link to.
+ * The body of https://versatiles.org/donate/ as Markdown: why, how, who already
+ * does, and what sponsors get. The footer and the free tools link here, and
+ * `/sponsors/` forwards here, so the ids `sponsors`, `tiers` and `invoice` are
+ * public addresses; `docs/sponsors/index.html` knows them too.
  *
- * Unlike `/sponsors/`, which SponsorKit generates at deploy time, this page is
- * always built. A checkout without sponsor data just has no funding meter.
+ * The page is always built. A checkout without sponsor data just has no funding
+ * meter and an empty sponsors section.
  */
 export function renderDonatePage(): string {
-	return `<h1>Support VersaTiles</h1>
+	return `# Support VersaTiles
 
-<p>The maps, tools and downloads of VersaTiles are free and open source, but running them isn't free. ${GOAL_TEXT}</p>
+The maps, tools and downloads of VersaTiles are free and open source, but running them isn't free. ${GOAL_TEXT}
 
-<p>If VersaTiles is useful to you, please chip in. Monthly support helps most because we can plan around it, but a one-off donation is welcome too.</p>
+If VersaTiles is useful to you, please chip in. Monthly support helps most because we can plan around it, but a one-off donation is welcome too.
 
 <!-- funding-goal -->
 
@@ -726,8 +696,12 @@ ${DONATE_BUTTONS}
 
 ${INVOICE_HINT}
 
-<p>Thank you! Sponsors on GitHub, on Open Collective or by invoice are thanked on the <a href="/sponsors/">sponsors page</a>: from ${usd(MIN_SPONSOR_DOLLARS)} a month by name, from ${usd(MIN_LINK_DOLLARS)} with a link to their website, and from ${usd(README_MIN_DOLLARS)} also in the READMEs of our core repositories. One-time gifts count too: each month, a gift pays for the highest tier it still covers. <a href="/sponsors/#tiers">All tiers</a></p>
+<h2 id="sponsors">Our sponsors</h2>
 
-<p>${stripeNote('Donate button')}</p>
+<!-- sponsors-section -->
+
+${renderTierTable()}
+
+${INVOICE_SECTION}
 `;
 }

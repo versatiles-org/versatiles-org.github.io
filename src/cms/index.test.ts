@@ -122,6 +122,29 @@ describe('CMS builds site structure', () => {
 		);
 	});
 
+	it('fills in the sponsors section, with the graphic inside it', async () => {
+		const page = ['---', 'title: T', 'description: D', 'menuEntry: x', '---'];
+		writeFileSync(join(srcPath, 'who.md'), [...page, '<!-- sponsors-section -->'].join('\n'));
+		mkdirSync(join(srcPath, 'sponsors'), { recursive: true });
+		writeFileSync(
+			join(srcPath, config.sponsorsSectionFile),
+			'**Acme** gives $1 & more\n\n<div>\n\t<!-- sponsors-svg -->\n</div>\n',
+		);
+		writeFileSync(
+			join(srcPath, config.sponsorsSvgFile),
+			'<svg viewBox="0 0 1 1" width="1" height="1"></svg>',
+		);
+
+		await new CMS(srcPath, dstPath).build();
+
+		const html = readFileSync(join(dstPath, 'who.html'), 'utf8');
+		expect(html).toContain('<strong>Acme</strong> gives $1');
+		expect(html).toContain('viewBox="0 0 1 1"');
+		expect(html).not.toContain('<!-- sponsors-');
+		// The section is no page of its own.
+		expect(readFileSync(join(dstPath, 'sitemap.xml'), 'utf8')).not.toContain('sponsors');
+	});
+
 	it('marks the current page in the menu and wires up the toggle', async () => {
 		const entry = config.menu[1];
 		if (!entry) throw new Error('expected at least two menu entries');

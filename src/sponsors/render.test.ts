@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseMarkdown } from '../cms/markdown.ts';
+import { renderMarkdown } from '../cms/markdown.ts';
 import { giftStatus, monthsBetween } from './gifts.ts';
 import {
 	groupByTier,
@@ -17,7 +17,7 @@ import {
 	renderIncomeSummary,
 	renderSponsorLinks,
 	renderSponsorWall,
-	renderSponsorsPage,
+	renderSponsorsSection,
 	renderTierLines,
 	SPONSOR_TIERS,
 	type SponsorEntry,
@@ -512,15 +512,15 @@ describe('renderTierLines', () => {
 	});
 });
 
-describe('renderSponsorsPage', () => {
-	it('produces a page the CMS can parse, with the required front matter', () => {
-		const page = renderSponsorsPage([entry('Acme', 100, 'https://acme.test')]);
-		const { attrs, html } = parseMarkdown(page);
-		expect(attrs.title).toBe('VersaTiles - Sponsors');
-		expect(attrs.menuEntry).toBe('Sponsors');
-		expect(typeof attrs.description).toBe('string');
-		// Leaves the placeholder the CMS swaps the inlined SVG into, and lists
-		// the sponsor under its tier.
+/** The generated section and the page around it, as the CMS renders them. */
+const sectionHtml = (...args: Parameters<typeof renderSponsorsSection>) =>
+	renderMarkdown(renderSponsorsSection(...args));
+const donateHtml = renderMarkdown(renderDonatePage());
+
+describe('renderSponsorsSection', () => {
+	it('shows the graphic, the names by tier and the income', () => {
+		const html = sectionHtml([entry('Acme', 100, 'https://acme.test')]);
+		// Leaves the placeholder the CMS swaps the inlined SVG into.
 		expect(html).toContain('<!-- sponsors-svg -->');
 		expect(html).not.toContain('<img'); // inlined, never embedded
 		expect(html).toContain('Acme');
@@ -531,12 +531,10 @@ describe('renderSponsorsPage', () => {
 	it('can report income wider than the names it lists', () => {
 		// Private sponsors are counted but never named, so the headline figure
 		// must be able to exceed the sum of the listed sponsors.
-		const { html } = parseMarkdown(
-			renderSponsorsPage(
-				[entry('Public', 25)],
-				SPONSOR_TIERS,
-				summarizeIncome([entry('Public', 25), entry('Private', 75)]),
-			),
+		const html = sectionHtml(
+			[entry('Public', 25)],
+			SPONSOR_TIERS,
+			summarizeIncome([entry('Public', 25), entry('Private', 75)]),
 		);
 		expect(html).toContain('$100/month');
 		expect(html).toContain('2 recurring sponsors');
@@ -544,9 +542,7 @@ describe('renderSponsorsPage', () => {
 	});
 
 	it('lists one-time givers in their tier but counts their money apart', () => {
-		const { html } = parseMarkdown(
-			renderSponsorsPage([entry('Pledger', 25), oneTime('Gifter', 700, 100)]),
-		);
+		const html = sectionHtml([entry('Pledger', 25), oneTime('Gifter', 700, 100)]);
 		expect(html).toContain('<strong>Sustainer:</strong> Gifter');
 		expect(html).toContain('<strong>Backer:</strong> Pledger');
 		// $25/month recurring is the only income measured against the goal.
@@ -555,40 +551,40 @@ describe('renderSponsorsPage', () => {
 	});
 
 	it('keeps the sponsored rel on name links through the Markdown renderer', () => {
-		const { html } = parseMarkdown(renderSponsorsPage([entry('Acme', 100, 'https://acme.test')]));
+		const html = sectionHtml([entry('Acme', 100, 'https://acme.test')]);
 		expect(html).toContain('<a href="https://acme.test" rel="sponsored">Acme</a>');
 	});
 
 	it('thanks the sponsors above the graphic', () => {
-		const { html } = parseMarkdown(renderSponsorsPage([entry('Acme', 25)]));
+		const html = sectionHtml([entry('Acme', 25)]);
 		expect(html).toContain('thank you!');
 		// Introduces the showcase rather than trailing it.
 		expect(html.indexOf('thank you!')).toBeLessThan(html.indexOf('sponsors-svg'));
 	});
 
-	it('renders a valid page even with zero sponsors (bootstrap state)', () => {
-		const { html } = parseMarkdown(renderSponsorsPage([]));
+	it('renders a valid section even with zero sponsors (bootstrap state)', () => {
+		const html = sectionHtml([]);
 		expect(html).toContain('No sponsors yet');
 		// Nobody to thank yet.
 		expect(html).not.toContain('thank you!');
 	});
 
 	it('does not thank anyone when every sponsor has expired', () => {
-		const { html } = parseMarkdown(renderSponsorsPage([entry('past', -1)]));
+		const html = sectionHtml([entry('past', -1)]);
 		expect(html).not.toContain('thank you!');
 	});
 });
 
 describe('renderDonatePage', () => {
 	it('offers both sponsorships and the one-off donation', () => {
-		const html = renderDonatePage();
+		const html = donateHtml;
 		expect(html).toContain('https://github.com/sponsors/versatiles-org');
 		expect(html).toContain('https://opencollective.com/versatiles');
 		expect(html).toContain('client_reference_id=versatiles-donate');
 	});
 
 	it('labels the Stripe button "Donate" and shows how to pay', () => {
-		const html = renderDonatePage();
+		const html = donateHtml;
 		expect(html).toContain(`Donate${PAYMENT_METHODS}</a>`);
 		expect(html).not.toContain('Donate once');
 	});
@@ -600,15 +596,37 @@ describe('renderDonatePage', () => {
 	});
 
 	it('states the funding goals and has a slot for the meter', () => {
-		const html = renderDonatePage();
+		const html = donateHtml;
 		expect(html).toContain('$500/month');
 		expect(html).toContain('$1,500/month');
 		expect(html).toContain('<!-- funding-goal -->');
 	});
+
+	it('asks first, then shows the sponsors, the tiers and the invoice option', () => {
+		const order = [
+			'id="sponsor-buttons"',
+			'<h2 id="sponsors">',
+			'<!-- sponsors-section -->',
+			'<h2 id="tiers">',
+			'<h2 id="invoice">',
+		].map((part) => donateHtml.indexOf(part));
+		expect(order).not.toContain(-1);
+		expect(order).toEqual([...order].sort((a, b) => a - b));
+	});
+
+	it('has every section that /sponsors/ forwards to', () => {
+		const forward = readFileSync(
+			new URL('../../docs/sponsors/index.html', import.meta.url),
+			'utf8',
+		);
+		const ids = new Set([...forward.matchAll(/#(sponsors|tiers|invoice)\b/g)].map((m) => m[1]));
+		expect([...ids].sort()).toEqual(['invoice', 'sponsors', 'tiers']);
+		for (const id of ids) expect(donateHtml).toContain(`id="${id}"`);
+	});
 });
 
 describe('renderTierTable', () => {
-	const { html } = parseMarkdown(renderSponsorsPage([], SPONSOR_TIERS));
+	const html = donateHtml;
 
 	it('lists every tier, cheapest first, with where it starts and what it gives', () => {
 		const rows = [...html.matchAll(/<tr><th scope="row">(\w+)<\/th><td>([^<]*)<\/td>/g)].map(
@@ -632,15 +650,9 @@ describe('renderTierTable', () => {
 		expect(perks.Backer?.perks).not.toContain('README');
 	});
 
-	it('carries an anchor the donate page links to', () => {
-		expect(html).toContain('<h2 id="tiers">');
-		expect(renderDonatePage()).toContain('href="/sponsors/#tiers"');
-	});
-
 	it('explains one-time gifts and Stripe donations', () => {
 		expect(html).toContain('One-time gifts:');
-		// This page has no Donate button, so the note links to the page that does.
-		expect(html).toContain('<a href="/donate/">Donate button</a> (Stripe) are anonymous');
+		expect(html).toContain('Donate button (Stripe) are anonymous');
 	});
 });
 
@@ -663,16 +675,16 @@ describe('ONE_TIME_RULE', () => {
 });
 
 describe('sponsoring by invoice', () => {
-	const { html } = parseMarkdown(renderSponsorsPage([]));
-
-	it('is offered below the buttons of both pages, with a link to the details', () => {
-		for (const page of [html, renderDonatePage()]) {
-			expect(page).toContain(
-				'<a href="/sponsors/#invoice">sponsor by bank transfer</a>, from €1,000 or $1,000',
-			);
-		}
-		expect(html).toContain('<h2 id="invoice">');
-		expect(html).toContain('href="mailto:mail@versatiles.org?subject=Sponsoring%20by%20invoice"');
+	it('is offered below the buttons, with a link to the details', () => {
+		expect(donateHtml).toContain(
+			'<a href="#invoice">sponsor by bank transfer</a>, from €1,000 or $1,000',
+		);
+		expect(donateHtml).toContain(
+			'To be listed, sponsor on GitHub, on Open Collective or <a href="#invoice">',
+		);
+		expect(donateHtml).toContain(
+			'href="mailto:mail@versatiles.org?subject=Sponsoring%20by%20invoice"',
+		);
 	});
 
 	it('promises the months the gift rule gives for the minimum', () => {
@@ -680,33 +692,6 @@ describe('sponsoring by invoice', () => {
 		const status = giftStatus([{ dollars: MIN_INVOICE, date }], date);
 		const months = monthsBetween(date, status.expiresAt as Date);
 		expect(status.monthlyDollars).toBe(100);
-		expect(html).toContain(`€1,000 or $1,000 is ${months} months as Sustainer`);
-	});
-
-	it('is linked from the donate page as a way to be listed', () => {
-		expect(renderDonatePage()).toContain('<a href="/sponsors/#invoice">by invoice</a>');
-	});
-});
-
-describe('sponsors and donate pages', () => {
-	it('state both goals in the same words', () => {
-		const sponsors = parseMarkdown(renderSponsorsPage([])).html;
-		for (const html of [sponsors, renderDonatePage()]) {
-			expect(html).toContain('costs <strong>$500/month</strong>');
-			expect(html).toContain(
-				'<strong>$1,500/month</strong> would also pay for one dedicated maintenance day per week',
-			);
-		}
-	});
-
-	it('include the tier table on the sponsors page', () => {
-		expect(parseMarkdown(renderSponsorsPage([])).html).toContain('How we thank sponsors');
-	});
-
-	it('summarise the tiers on the donate page from the same thresholds', () => {
-		const html = renderDonatePage();
-		expect(html).toContain('from $5 a month by name, from $25 with a link to their website');
-		expect(html).toContain('from $100 also in the READMEs');
-		expect(html).toContain('Donate button (Stripe) are anonymous');
+		expect(donateHtml).toContain(`€1,000 or $1,000 is ${months} months as Sustainer`);
 	});
 });

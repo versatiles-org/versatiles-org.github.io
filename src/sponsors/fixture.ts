@@ -1,16 +1,16 @@
 /**
- * Builds a local `docs/sponsors/` so the sponsors page can be previewed without
+ * Fills the local `docs/sponsors/` so the donate page can be previewed without
  * SponsorKit credentials.
  *
  * The real assets are generated at deploy time by `npx sponsorkit`, which needs
  * SPONSORKIT_GITHUB_TOKEN and SPONSORKIT_OPENCOLLECTIVE_KEY. On a fresh
- * checkout the directory is simply absent, so `/sponsors/` builds with an empty
- * graphic and no names — awkward when you are working on the page itself.
+ * checkout they are simply absent, so `/donate/` builds without the graphic and
+ * the names — awkward when you are working on the page itself.
  *
  * This script fills the gap by pulling the already-published `sponsors.json`
  * and `sponsors.svg` from the live site and re-running our own renderers over
  * them. It exercises the same code the deploy does — `toSponsorEntry`, the
- * filters, `summarizeIncome`, `renderSponsorsPage` — so what you see locally is
+ * filters, `summarizeIncome`, `renderSponsorsSection` — so what you see locally is
  * what CI will produce from the same input.
  *
  * Usage:
@@ -22,8 +22,8 @@
  * income totals but never named) and an expired one (dropped everywhere). Use
  * it to check those paths render correctly.
  *
- * Output is gitignored and regenerated on every deploy, so it is always safe to
- * delete: `rm -rf docs/sponsors`.
+ * Output is gitignored and regenerated on every deploy. Only `index.html` in that
+ * directory is committed: it forwards `/sponsors/` to `/donate/`.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -33,7 +33,7 @@ import {
 	isNameable,
 	meetsMinimum,
 	type RawSponsorship,
-	renderSponsorsPage,
+	renderSponsorsSection,
 	SPONSOR_TIERS,
 	summarizeIncome,
 	toSponsorEntry,
@@ -91,7 +91,10 @@ async function main() {
 	mkdirSync(OUT_DIR, { recursive: true });
 	writeFileSync(resolve(OUT_DIR, 'sponsors.svg'), svg);
 	writeFileSync(resolve(OUT_DIR, 'sponsors.json'), JSON.stringify(listed, null, 2));
-	writeFileSync(resolve(OUT_DIR, 'index.md'), renderSponsorsPage(entries, SPONSOR_TIERS, income));
+	writeFileSync(
+		resolve(OUT_DIR, 'section.fragment'),
+		renderSponsorsSection(entries, SPONSOR_TIERS, income),
+	);
 	writeFileSync(resolve(OUT_DIR, 'income.json'), `${JSON.stringify(income, null, '\t')}\n`);
 
 	console.log(

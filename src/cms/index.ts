@@ -7,7 +7,7 @@ import { buildClientScript } from './clientScript.ts';
 import { renderCardsFromFile } from './cards.ts';
 import { processCardImages } from './cardImages.ts';
 import { buildDynamicPage } from './dynamic.ts';
-import { parseMarkdown } from './markdown.ts';
+import { parseMarkdown, renderMarkdown } from './markdown.ts';
 import { inlineSponsorSvg } from '../sponsors/inlineSvg.ts';
 import { renderFundingGoal, renderSponsorWall } from '../sponsors/render.ts';
 import { Page } from 'cheerio_cms';
@@ -311,8 +311,16 @@ export default class CMS {
 			? renderSponsorWall(JSON.parse(readFileSync(listPath, 'utf8')))
 			: '';
 
+		const sectionPath = resolve(srcPath, config.sponsorsSectionFile);
+		const sponsorsSection = existsSync(sectionPath)
+			? renderMarkdown(readFileSync(sectionPath, 'utf8'))
+			: '';
+
 		const applyPlaceholders = (html: string) =>
 			html
+				// First, as the section contains the placeholder of the graphic. A function,
+				// because `$` amounts in a replacement string could be read as patterns.
+				.replaceAll('<!-- sponsors-section -->', () => sponsorsSection)
 				.replaceAll('<!-- cards -->', cardsHtml)
 				.replaceAll('<!-- sponsors-svg -->', sponsorsSvg)
 				.replaceAll('<!-- sponsor-wall -->', sponsorWall)

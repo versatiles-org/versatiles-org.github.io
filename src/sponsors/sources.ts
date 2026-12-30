@@ -21,7 +21,7 @@ export interface SponsorProfile {
 	login: string;
 	/** The name under the logo in the graphic. */
 	name: string;
-	/** A longer name for the list on /sponsors/, when the graphic shows a short one. */
+	/** A longer name for the list on /donate/, when the graphic shows a short one. */
 	fullName?: string;
 	avatarUrl: string;
 	websiteUrl?: string;

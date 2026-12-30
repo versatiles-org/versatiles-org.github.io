@@ -554,14 +554,11 @@ describe.each(ENGINE_NAMES)('%s donation buttons', (engine) => {
 		);
 
 	// The sponsor data is only generated when deploying from main, so pull requests
-	// build without the sponsors page and the funding meter.
-	const pages = (
-		[
-			['/index.html', 3],
-			['/sponsors/index.html', 2],
-			['/donate/index.html', 3],
-		] as [string, number][]
-	).filter(([path]) => existsSync(join(DIST, path)));
+	// build without the funding meter.
+	const pages: [string, number][] = [
+		['/index.html', 3],
+		['/donate/index.html', 3],
+	];
 	const hasIncome = existsSync(join(DIST, 'sponsors/income.json'));
 
 	it.skipIf(!hasIncome).each([320, 430, 1024])(
@@ -631,7 +628,7 @@ describe.each(ENGINE_NAMES)('%s donation buttons', (engine) => {
 		);
 	});
 
-	describe.each(pages.filter(([path]) => path !== '/sponsors/index.html'))(
+	describe.each(pages)(
 		'on %s',
 		(path) => {
 			/** Where the payment marks sit relative to the label, and whether their mask loaded. */
@@ -668,6 +665,22 @@ describe.each(ENGINE_NAMES)('%s donation buttons', (engine) => {
 			});
 		},
 	);
+
+	it.each([
+		['', '#sponsors'],
+		['#tiers', '#tiers'],
+		['#invoice', '#invoice'],
+	])('are where /sponsors/%s forwards to, at %s', async (from, to) => {
+		await withPage(engine, { path: '/playground.html' }, async (page) => {
+			// The test server has no directory indexes, so catch the forwarded address.
+			await page.route('**/donate/', (route) =>
+				route.fulfill({ path: join(DIST, 'donate/index.html'), contentType: 'text/html' }),
+			);
+			await page.goto(`${origin}/sponsors/index.html${from}`);
+			await page.waitForURL(`${origin}/donate/${to}`);
+			expect(await page.locator(to).count()).toBe(1);
+		});
+	});
 
 	it('stacks them at the same width on phones', async () => {
 		await withPage(engine, { path: '/index.html' }, async (page) => {

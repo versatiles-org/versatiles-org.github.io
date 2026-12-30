@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>VersaTiles - Sponsors</title>
+		<link rel="canonical" href="https://versatiles.org/donate/" />
+		<script>
+			// The sponsors page is now part of /donate/. Old links to its sections keep working.
+			const section = ['#tiers', '#invoice'].includes(location.hash) ? location.hash : '#sponsors';
+			location.replace(`/donate/${section}`);
+		</script>
+		<noscript><meta http-equiv="refresh" content="0; url=/donate/#sponsors" /></noscript>
+	</head>
+	<body>
+		<p>Our sponsors are now on <a href="/donate/#sponsors">versatiles.org/donate</a>.</p>
+	</body>
+</html>

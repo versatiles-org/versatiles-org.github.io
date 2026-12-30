@@ -1,5 +1,5 @@
 /**
- * Prepares the generated `sponsors.svg` for inlining into the sponsors page.
+ * Prepares the generated `sponsors.svg` for inlining into the donate page.
  *
  * The page used to embed the file with `<img src="/sponsors/sponsors.svg">`.
  * That renders SVG in a non-interactive mode, so the six per-sponsor `<a>`

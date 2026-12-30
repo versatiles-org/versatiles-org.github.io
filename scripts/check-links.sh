@@ -24,11 +24,6 @@ case "${1:-}" in
 		args+=(--offline --include-fragments)
 		args+=(--remap "^$site/($pages)(/.*)?\$ file://$dist/\$1\$2")
 		args+=(--remap "^$site/?(#.*)?\$ file://$dist/index.html\$1")
-		# The sponsors page is only generated on main, so a pull request is built without it.
-		if [ ! -d "$dist/sponsors" ]; then
-			echo 'No sponsors page in this build: links to /sponsors/ are not checked'
-			args+=(--exclude "^file://$dist/sponsors(/|#|\$)")
-		fi
 		;;
 	external)
 		args+=(--exclude '^file://' --max-retries 2 --timeout 20 --host-concurrency 4)
