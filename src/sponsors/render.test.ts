@@ -148,14 +148,23 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 		});
 	});
 
+	it('lists the full name when the graphic shows a short one', () => {
+		expect(
+			toSponsorEntry({
+				sponsor: { login: 'acme', name: 'Acme', fullName: 'Acme Holding GmbH' },
+				monthlyDollars: 100,
+			}).name,
+		).toBe('Acme Holding GmbH');
+	});
+
 	it('leaves Open Collective guest profiles unlinked', () => {
-		// opencollective.com/guest-fcdc0bca is an empty page, not a profile.
+		// opencollective.com/guest-0a1b2c3d is an empty page, not a profile.
 		expect(
 			toSponsorEntry({
 				sponsor: {
-					login: 'guest-fcdc0bca',
+					login: 'guest-0a1b2c3d',
 					name: 'Guest',
-					linkUrl: 'https://opencollective.com/guest-fcdc0bca',
+					linkUrl: 'https://opencollective.com/guest-0a1b2c3d',
 				},
 				monthlyDollars: 25,
 			}),
@@ -163,7 +172,7 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 
 		expect(
 			toSponsorEntry({
-				sponsor: { login: 'incognito-38f4031f', name: 'Incognito' },
+				sponsor: { login: 'incognito-4d5e6f70', name: 'Incognito' },
 				monthlyDollars: 25,
 			}).link,
 		).toBe('');
@@ -208,7 +217,7 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 	});
 
 	it('links nobody below $25 a month, recurring or one-time', () => {
-		const sponsor = { login: 'lovemypuppy', websiteUrl: 'https://shop.test' };
+		const sponsor = { login: 'small-shop', websiteUrl: 'https://shop.test' };
 		expect(MIN_LINK_DOLLARS).toBe(25);
 		expect(toSponsorEntry({ sponsor, monthlyDollars: 5 }).link).toBe('');
 		expect(toSponsorEntry({ sponsor, monthlyDollars: 24.99 }).link).toBe('');
@@ -223,7 +232,7 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 		const s = { sponsor: { login: 'a' } };
 		expect(isLinkable({ ...s, monthlyDollars: 5 })).toBe(false);
 		expect(isLinkable({ ...s, monthlyDollars: 25 })).toBe(true);
-		expect(isLinkable({ sponsor: { login: 'guest-fcdc0bca' }, monthlyDollars: 500 })).toBe(false);
+		expect(isLinkable({ sponsor: { login: 'guest-0a1b2c3d' }, monthlyDollars: 500 })).toBe(false);
 	});
 
 	it('takes the money from raw, which the provider writes', () => {
@@ -251,7 +260,7 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 	});
 
 	it('drops contributions below the $5 minimum, recurring or one-time', () => {
-		const s = { sponsor: { login: 'lovemypuppy' } };
+		const s = { sponsor: { login: 'small-shop' } };
 		expect(MIN_SPONSOR_DOLLARS).toBe(5);
 		expect(meetsMinimum({ ...s, monthlyDollars: 1 })).toBe(false);
 		expect(meetsMinimum({ ...s, monthlyDollars: 1, isOneTime: true })).toBe(false);
@@ -271,21 +280,20 @@ describe('toSponsorEntry / meetsMinimum / isNameable', () => {
 
 describe('summarizeIncome', () => {
 	it('keeps recurring pledges and one-time money apart', () => {
-		// The live figures as of 2026-08: a naive sum over monthlyDollars would
-		// report $210/month, seven times the real recurring income.
+		// A naive sum over all amounts would report $235/month, almost four times
+		// the recurring income.
 		const income = summarizeIncome([
-			oneTime('mapforge.org', 25),
-			oneTime('Roman Plessl', 50),
-			entry('Julius Lisauskas', 5),
-			oneTime('Guido Gallenkamp', 100),
-			oneTime('Guest', 5),
-			entry('simon-jonathan', 25),
+			oneTime('gift-a', 40),
+			oneTime('gift-b', 75),
+			entry('pledge-a', 10),
+			oneTime('gift-c', 60),
+			entry('pledge-b', 50),
 		]);
 		expect(income).toEqual({
-			recurringMonthlyDollars: 30,
+			recurringMonthlyDollars: 60,
 			recurringCount: 2,
-			oneTimeDollars: 180,
-			oneTimeCount: 4,
+			oneTimeDollars: 175,
+			oneTimeCount: 3,
 		});
 	});
 
@@ -451,7 +459,7 @@ describe('renderTierLines', () => {
 
 	it('places one-time givers in the tier their gift pays for this month', () => {
 		const md = renderTierLines(
-			[oneTime('Gift', 1500, 100), entry('Pledge', 25), oneTime('Small gift', 5, 5)],
+			[oneTime('Gift', 700, 100), entry('Pledge', 25), oneTime('Small gift', 5, 5)],
 			SPONSOR_TIERS,
 		);
 		expect(md).toBe('**Sustainer:** Gift\n\n**Backer:** Pledge\n\n**Supporter:** Small gift');
@@ -536,13 +544,13 @@ describe('renderSponsorsPage', () => {
 
 	it('lists one-time givers in their tier but counts their money apart', () => {
 		const { html } = parseMarkdown(
-			renderSponsorsPage([entry('Pledger', 25), oneTime('Gifter', 1500, 100)]),
+			renderSponsorsPage([entry('Pledger', 25), oneTime('Gifter', 700, 100)]),
 		);
 		expect(html).toContain('<strong>Sustainer:</strong> Gifter');
 		expect(html).toContain('<strong>Backer:</strong> Pledger');
 		// $25/month recurring is the only income measured against the goal.
 		expect(html).toContain('$25/month');
-		expect(html).toContain('Another <strong>$1,500</strong>');
+		expect(html).toContain('Another <strong>$700</strong>');
 	});
 
 	it('keeps the sponsored rel on name links through the Markdown renderer', () => {

@@ -16,9 +16,13 @@
  *   - Open Collective: the collective's contribution transactions, which carry
  *     profiles, pledges and gifts together. Funds a host adds by hand
  *     (`ADDED_FUNDS`) are not included.
+ *   - Direct sponsors, paid by invoice: the list in `./direct.ts`, with their
+ *     logos from `./logos/` passed to SponsorKit as data URLs.
  */
+import { readFileSync } from 'node:fs';
 import { GitHubProvider } from 'sponsorkit';
 import type { Provider, SponsorkitConfig, Sponsorship } from 'sponsorkit';
+import { DIRECT_SPONSORS, directSponsors } from './direct.ts';
 import {
 	combineSponsors,
 	type GitHubActivity,
@@ -130,6 +134,12 @@ async function fetchOpenCollectiveTransactions(
 	}
 }
 
+/** A logo from `./logos/` as a data URL, which SponsorKit fetches like any avatar URL. */
+function logoDataUrl(file: string): string {
+	const svg = readFileSync(new URL(`./logos/${file}`, import.meta.url));
+	return `data:image/svg+xml;base64,${svg.toString('base64')}`;
+}
+
 export const versatilesProvider: Provider = {
 	name: 'versatiles',
 	async fetchSponsors(config: SponsorkitConfig): Promise<Sponsorship[]> {
@@ -156,8 +166,10 @@ export const versatilesProvider: Provider = {
 			console.warn(`[sponsors] ${warning}`);
 		}
 
+		const direct = directSponsors(DIRECT_SPONSORS, logoDataUrl);
+
 		return combineSponsors(
-			[...github.sponsors, ...openCollectiveSponsors(transactions)],
+			[...github.sponsors, ...openCollectiveSponsors(transactions), ...direct],
 			new Date(),
 		) as Sponsorship[];
 	},

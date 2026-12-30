@@ -1,6 +1,7 @@
 /**
- * Turns what GitHub and Open Collective report into one clean entry per sponsor,
- * which is all SponsorKit gets to see (versatiles-org.github.io#57).
+ * Turns what GitHub and Open Collective report, plus the direct sponsors in
+ * `./direct.ts`, into one clean entry per sponsor, which is all SponsorKit gets
+ * to see (versatiles-org.github.io#57).
  *
  * Why not SponsorKit's own providers:
  *   - GitHub's `sponsorshipsAsMaintainer` keeps only a sponsor's latest
@@ -18,16 +19,19 @@ import { type Gift, giftStatus } from './gifts.ts';
 export interface SponsorProfile {
 	type: 'User' | 'Organization';
 	login: string;
+	/** The name under the logo in the graphic. */
 	name: string;
+	/** A longer name for the list on /sponsors/, when the graphic shows a short one. */
+	fullName?: string;
 	avatarUrl: string;
 	websiteUrl?: string;
 	linkUrl?: string;
 	socialLogins?: Record<string, string>;
 }
 
-/** One platform's view of one sponsor. */
+/** One platform's view of one sponsor. `direct` is paid by invoice; see `./direct.ts`. */
 export interface PlatformSponsor {
-	platform: 'github' | 'opencollective';
+	platform: 'github' | 'opencollective' | 'direct';
 	profile: SponsorProfile;
 	/** Active recurring pledges, USD per month. */
 	pledgeDollars: number;
@@ -279,7 +283,10 @@ export function openCollectiveSponsors(
 
 // --- Merging ---------------------------------------------------------------
 
-/** Accounts on both platforms that belong together share this key. */
+/**
+ * Accounts that belong together share this key: an Open Collective account or
+ * a direct sponsor that names a GitHub login joins that GitHub account.
+ */
 function mergeKey(s: PlatformSponsor): string {
 	const github = s.platform === 'github' ? s.profile.login : s.profile.socialLogins?.github;
 	return github ? `github:${github.toLowerCase()}` : `${s.platform}:${s.profile.login}`;

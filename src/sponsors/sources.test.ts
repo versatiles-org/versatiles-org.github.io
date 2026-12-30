@@ -93,35 +93,33 @@ function only<T>(list: T[]): T {
 describe('githubGifts', () => {
 	it('collects one-time gifts by sponsor, ignoring monthly sponsorships', () => {
 		const { gifts, warnings } = githubGifts([
-			activity('alice', '2026-11-02T10:00:00Z', 101, true),
+			activity('alice', '2026-11-05T10:00:00Z', 80, true),
 			activity('alice', '2026-12-05T10:00:00Z', 200, false),
-			activity('bob', '2026-07-20T10:00:00Z', 25, true),
-			activity('bob', '2026-09-01T10:00:00Z', 50, true),
+			activity('bob', '2026-07-08T10:00:00Z', 25, true),
+			activity('bob', '2026-09-12T10:00:00Z', 50, true),
 			{
 				action: 'PENDING_CHANGE',
-				timestamp: '2026-09-21T00:00:00Z',
+				timestamp: '2026-09-25T00:00:00Z',
 				sponsor: { login: 'bob' },
 				sponsorsTier: null,
 			},
 		]);
 		expect(warnings).toEqual([]);
-		expect(gifts.get('alice')).toEqual([
-			{ dollars: 101, date: new Date('2026-11-02T10:00:00Z') },
-		]);
+		expect(gifts.get('alice')).toEqual([{ dollars: 80, date: new Date('2026-11-05T10:00:00Z') }]);
 		expect(gifts.get('bob')?.map((g) => g.dollars)).toEqual([25, 50]);
 	});
 
 	it('fails when GitHub hides events instead of dropping gifts silently', () => {
 		expect(() =>
-			githubGifts([activity('alice', '2026-11-02T10:00:00Z', 101, true), null]),
+			githubGifts([activity('alice', '2026-11-05T10:00:00Z', 80, true), null]),
 		).toThrow(/read:user/);
 	});
 
 	it('removes a refunded gift and warns, because refunds are untested', () => {
 		const { gifts, warnings } = githubGifts([
-			activity('bob', '2026-07-20T10:00:00Z', 25, true),
-			activity('bob', '2026-09-01T10:00:00Z', 50, true),
-			activity('bob', '2026-09-03T10:00:00Z', 50, true, 'REFUND'),
+			activity('bob', '2026-07-08T10:00:00Z', 25, true),
+			activity('bob', '2026-09-12T10:00:00Z', 50, true),
+			activity('bob', '2026-09-14T10:00:00Z', 50, true, 'REFUND'),
 		]);
 		expect(gifts.get('bob')?.map((g) => g.dollars)).toEqual([25]);
 		expect(warnings).toHaveLength(1);
@@ -168,20 +166,20 @@ describe('openCollectiveSponsors', () => {
 	it('keeps every one-time gift of an account, not just the latest', () => {
 		const s = only(
 			openCollectiveSponsors([
-				ocTx('acme', '2026-09-02T00:00:00Z', 20, 'ONETIME'),
+				ocTx('acme', '2026-09-14T00:00:00Z', 15, 'ONETIME'),
 				ocTx('acme', '2026-11-02T00:00:00Z', 30, 'ONETIME'),
 			]),
 		);
-		expect(s.gifts.map((g) => g.dollars)).toEqual([20, 30]);
+		expect(s.gifts.map((g) => g.dollars)).toEqual([15, 30]);
 		expect(s.pledgeDollars).toBe(0);
-		expect(s.createdAt).toBe('2026-09-02T00:00:00Z');
+		expect(s.createdAt).toBe('2026-09-14T00:00:00Z');
 	});
 
 	it('counts an active order once, however many payments it made', () => {
 		const s = only(
 			openCollectiveSponsors([
-				ocTx('pege', '2026-10-26T00:00:00Z', 5, 'MONTHLY', { orderId: 'o1' }),
-				ocTx('pege', '2026-11-26T00:00:00Z', 5, 'MONTHLY', { orderId: 'o1' }),
+				ocTx('monthly', '2026-10-08T00:00:00Z', 5, 'MONTHLY', { orderId: 'o1' }),
+				ocTx('monthly', '2026-11-08T00:00:00Z', 5, 'MONTHLY', { orderId: 'o1' }),
 			]),
 		);
 		expect(s.pledgeDollars).toBe(5);
@@ -196,7 +194,7 @@ describe('openCollectiveSponsors', () => {
 
 	it('ignores cancelled orders, refunded payments and GitHub Sponsors payouts', () => {
 		const sponsors = openCollectiveSponsors([
-			ocTx('gone', '2026-10-11T00:00:00Z', 5, 'MONTHLY', { status: 'CANCELLED' }),
+			ocTx('gone', '2026-10-05T00:00:00Z', 5, 'MONTHLY', { status: 'CANCELLED' }),
 			ocTx('refunded', '2026-11-01T00:00:00Z', 100, 'ONETIME', { isRefunded: true }),
 			ocTx('github-sponsors', '2026-11-01T00:00:00Z', 500, 'ONETIME'),
 		]);
@@ -255,15 +253,15 @@ describe('combineSponsors', () => {
 		...extra,
 	});
 
-	it('shows a $1,500 one-time gift as Sustainer, with what was paid', () => {
+	it('shows a $700 one-time gift as Sustainer, with what was paid', () => {
 		const s = only(
-			combineSponsors([sponsor('github', 'anexia', 0, [[1500, '2026-12-16T09:00:00Z']])], NOW),
+			combineSponsors([sponsor('github', 'example', 0, [[700, '2026-12-10T09:00:00Z']])], NOW),
 		);
 		expect(s).toMatchObject({
 			monthlyDollars: 100,
 			isOneTime: true,
-			expireAt: '2028-03-16T09:00:00.000Z',
-			raw: { pledgeDollars: 0, giftDollars: 1500 },
+			expireAt: '2027-07-10T09:00:00.000Z',
+			raw: { pledgeDollars: 0, giftDollars: 700 },
 		});
 	});
 

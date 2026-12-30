@@ -6,6 +6,7 @@
  * Providers:
  *   - GitHub Sponsors  → https://github.com/sponsors/versatiles-org
  *   - Open Collective  → https://opencollective.com/versatiles
+ *   - Direct sponsors, paid by invoice → src/sponsors/direct.ts
  *
  * Generated fresh on every deploy and never committed to git — the CI build
  * runs SponsorKit before `npm run build` so the assets are baked into the
@@ -37,7 +38,8 @@
  * `src/sponsors/render.ts`; this file only wires SponsorKit to them.
  *
  * Data — our own provider (`src/sponsors/provider.ts`) fetches GitHub and Open
- * Collective, merges each sponsor across both and applies the one-time gift
+ * Collective, adds the direct sponsors, merges each sponsor across all of them
+ * and applies the one-time gift
  * rule (`src/sponsors/gifts.ts`). SponsorKit gets one clean entry per sponsor,
  * whose `monthlyDollars` is the tier to show, and only draws. So none of
  * SponsorKit's own proration, past-sponsor or merge options are used here.

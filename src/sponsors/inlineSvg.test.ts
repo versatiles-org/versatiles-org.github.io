@@ -10,10 +10,10 @@ text {
 }
 </style>
 <text x="400" y="40" class="sponsorkit-tier-title">Sponsor</text>
-<a href="https://github.com/Gallenkamp" class="sponsorkit-link" target="_blank" id="Gallenkamp">
+<a href="https://github.com/ErikaExample" class="sponsorkit-link" target="_blank" id="ErikaExample">
 <clipPath id="c0"><rect x="365" y="65" width="70" height="70" rx="35" ry="35" /></clipPath>
 <image x="365" y="65" width="70" height="70" href="data:image/webp;base64,AAAA" clip-path="url(#c0)"/>
-<text x="400" y="153" class="sponsorkit-name" fill="currentColor">Guido Gallenkamp</text>
+<text x="400" y="153" class="sponsorkit-name" fill="currentColor">Erika Example</text>
 </a>
 </svg>`;
 
@@ -43,7 +43,7 @@ describe('inlineSponsorSvg', () => {
 
 	it('gives each sponsor link an accessible name and marks it as sponsored', () => {
 		const out = inlineSponsorSvg(SVG);
-		expect(out).toContain('<a rel="sponsored noopener" aria-label="Gallenkamp" href=');
+		expect(out).toContain('<a rel="sponsored noopener" aria-label="ErikaExample" href=');
 		expect(out).toContain('target="_blank"');
 	});
 
@@ -61,9 +61,9 @@ describe('inlineSponsorSvg', () => {
 
 	it('drops the link id, which would otherwise join the page id namespace', () => {
 		const out = inlineSponsorSvg(SVG);
-		expect(out).not.toContain('id="Gallenkamp"');
+		expect(out).not.toContain('id="ErikaExample"');
 		// The label it carried survives on aria-label.
-		expect(out).toContain('aria-label="Gallenkamp"');
+		expect(out).toContain('aria-label="ErikaExample"');
 	});
 
 	it('namespaces the clip-path ids and keeps their references intact', () => {
@@ -84,7 +84,7 @@ describe('inlineSponsorSvg', () => {
 
 	it('preserves the real destination rather than linking to our own page', () => {
 		// The whole point of inlining: this href used to be unreachable.
-		expect(inlineSponsorSvg(SVG)).toContain('href="https://github.com/Gallenkamp"');
+		expect(inlineSponsorSvg(SVG)).toContain('href="https://github.com/ErikaExample"');
 	});
 
 	it('escapes attribute-breaking characters in the label', () => {

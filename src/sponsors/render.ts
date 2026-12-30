@@ -55,7 +55,14 @@ export interface SponsorEntry {
  * without importing SponsorKit's native dependencies.
  */
 export interface RawSponsorship {
-	sponsor: { login?: string; name?: string; websiteUrl?: string; linkUrl?: string };
+	sponsor: {
+		login?: string;
+		name?: string;
+		/** Preferred over `name` in the list; the graphic shows `name`. */
+		fullName?: string;
+		websiteUrl?: string;
+		linkUrl?: string;
+	};
 	monthlyDollars: number;
 	isOneTime?: boolean;
 	privacyLevel?: string;
@@ -154,9 +161,9 @@ export function isLinkable(s: RawSponsorship): boolean {
  * SponsorKit's graphic does, so the list and the graphic agree.
  */
 export function toSponsorEntry(s: RawSponsorship): SponsorEntry {
-	const { login, name, websiteUrl, linkUrl } = s.sponsor;
+	const { login, name, fullName, websiteUrl, linkUrl } = s.sponsor;
 	return {
-		name: name || login || '',
+		name: fullName || name || login || '',
 		link: isLinkable(s)
 			? websiteUrl || linkUrl || (login ? `https://github.com/${login}` : '')
 			: '',

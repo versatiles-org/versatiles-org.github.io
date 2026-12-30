@@ -48,12 +48,12 @@ describe('giftStatus', () => {
 		expect(timeline([gift(60, '2026-01-10')], '2026-01-10', 5)).toEqual([25, 25, 5, 5, 0]);
 	});
 
-	it('$1,500 gives 15 months as Sustainer', () => {
-		const months = timeline([gift(1500, '2026-12-20')], '2026-12-20', 16);
-		expect(months.slice(0, 15).every((m) => m === 100)).toBe(true);
-		expect(months[15]).toBe(0);
-		expect(giftStatus([gift(1500, '2026-12-20')], d('2026-12-20')).expiresAt).toEqual(
-			d('2028-03-20'),
+	it('$700 gives 7 months as Sustainer', () => {
+		const months = timeline([gift(700, '2026-01-10')], '2026-01-10', 8);
+		expect(months.slice(0, 7).every((m) => m === 100)).toBe(true);
+		expect(months[7]).toBe(0);
+		expect(giftStatus([gift(700, '2026-01-10')], d('2026-01-10')).expiresAt).toEqual(
+			d('2026-08-10'),
 		);
 	});
 
