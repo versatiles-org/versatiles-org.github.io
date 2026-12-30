@@ -77,6 +77,10 @@ main .funding-goal {
 	&:has(+ .sponsor-tier) {
 		margin-bottom: 1.5rem;
 	}
+
+	&:has(+ .sponsor-invoice) {
+		margin-bottom: 1rem;
+	}
 }
 
 /* The sponsors on the front page, larger the higher the tier. */
@@ -167,6 +171,14 @@ main .sponsor-tier--supporter {
 		width: 22px;
 		height: 22px;
 	}
+}
+
+/* The invoice option for companies, a quiet line below the buttons. */
+main p.sponsor-invoice {
+	margin: 0 0 3rem;
+	color: #aaa;
+	font-size: 0.9rem;
+	text-align: center;
 }
 
 main p.sponsor-thanks {

@@ -6,6 +6,7 @@ import {
 	groupByTier,
 	isLinkable,
 	isNameable,
+	MIN_INVOICE,
 	MIN_LINK_DOLLARS,
 	MIN_SPONSOR_DOLLARS,
 	ONE_TIME_RULE,
@@ -657,6 +658,30 @@ describe('ONE_TIME_RULE', () => {
 		expect(ONE_TIME_RULE).toContain(
 			'A $1,000 gift, for example, is shown for 10 months as Sustainer.',
 		);
+	});
+});
+
+describe('sponsoring by invoice', () => {
+	const { html } = parseMarkdown(renderSponsorsPage([]));
+
+	it('is offered below the buttons, with a link to the details', () => {
+		expect(html).toContain(
+			'<a href="#invoice">sponsor by bank transfer</a>, from €1,000 or $1,000',
+		);
+		expect(html).toContain('<h2 id="invoice">');
+		expect(html).toContain('href="mailto:mail@versatiles.org?subject=Sponsoring%20by%20invoice"');
+	});
+
+	it('promises the months the gift rule gives for the minimum', () => {
+		const date = new Date('2026-01-01T00:00:00Z');
+		const status = giftStatus([{ dollars: MIN_INVOICE, date }], date);
+		const months = monthsBetween(date, status.expiresAt as Date);
+		expect(status.monthlyDollars).toBe(100);
+		expect(html).toContain(`€1,000 or $1,000 is ${months} months as Sustainer`);
+	});
+
+	it('is linked from the donate page as a way to be listed', () => {
+		expect(renderDonatePage()).toContain('<a href="/sponsors/#invoice">by invoice</a>');
 	});
 });
 

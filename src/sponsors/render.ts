@@ -253,7 +253,37 @@ export const ONE_TIME_RULE = `Each month, a one-time gift pays for the highest t
 
 /** Why Stripe donors are missing from the lists, and what to do instead. */
 const STRIPE_NOTE =
-	'Donations with the Donate button (Stripe) are anonymous and not listed. To be listed, sponsor on GitHub or Open Collective.';
+	'Donations with the Donate button (Stripe) are anonymous and not listed. To be listed, sponsor on GitHub, on Open Collective or <a href="/sponsors/#invoice">by invoice</a>.';
+
+/**
+ * The smallest sponsorship by invoice, the same number in dollars and euros.
+ * Below it, writing the invoice is too much work.
+ */
+export const MIN_INVOICE = 1000;
+
+/** `€1,000 or $1,000`: the invoice minimum in both currencies. */
+const INVOICE_START = `€${MIN_INVOICE.toLocaleString('en-US')} or ${usd(MIN_INVOICE)}`;
+
+/** Points companies from the buttons to {@link INVOICE_SECTION}. */
+const INVOICE_HINT = `<p class="sponsor-invoice">Prefer an invoice? Companies can <a href="#invoice">sponsor by bank transfer</a>, from ${INVOICE_START}.</p>`;
+
+/**
+ * How companies sponsor by invoice; `./direct.ts` lists those who paid. The
+ * months are checked against `giftStatus` in a test. HTML heading for the `id`.
+ */
+const INVOICE_SECTION = `<h2 id="invoice">Sponsor by invoice</h2>
+
+Companies can also sponsor VersaTiles with a single payment by bank transfer, from ${INVOICE_START}. You get a proper invoice, and almost nothing is lost to platform fees.
+
+Your payment counts as a one-time gift: ${INVOICE_START} is 10 months as Sustainer, with your logo and a link to your website. The listing starts on the day the payment arrives.
+
+Write to [mail@versatiles.org](mailto:mail@versatiles.org?subject=Sponsoring%20by%20invoice) with:
+
+- the amount you have in mind, in euros or dollars
+- your company's name and billing address, and your VAT ID if you have one
+- a square logo, ideally as SVG, and the page it should link to
+
+Prices are net. VAT is added where it applies.`;
 
 /** `$1,500` — thousands separated, no cents. */
 function usd(dollars: number): string {
@@ -656,6 +686,8 @@ ${income}
 
 ${SPONSOR_BUTTONS}
 
+${INVOICE_HINT}
+
 ${thanks}
 
 <div class="sponsor-logos">
@@ -665,6 +697,8 @@ ${thanks}
 ${sections}
 
 ${renderTierTable(tiers)}
+
+${INVOICE_SECTION}
 
 ${GENERATED_NOTICE}
 `;
